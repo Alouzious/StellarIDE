@@ -376,17 +376,7 @@ All REST endpoints are prefixed with `/api/v1`. Full reference: `/docs/api`.
 
 ## Contributing
 
-Contributions are welcome.
-
-```bash
-git clone https://github.com/Alouzious/StellarIDE.git
-git checkout -b feat/your-feature
-# make changes
-git commit -m "feat: add your feature"
-git push origin feat/your-feature
-```
-
-Open a Pull Request on GitHub. For large changes, open an issue first so we can discuss the approach.
+Contributions are welcome! See the [contributor guide](CONTRIBUTING.md) for local setup, checks, branch conventions, and opening a pull request.
 
 **Ideas for contributors:**
 
