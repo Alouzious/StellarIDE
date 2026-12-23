@@ -1,8 +1,8 @@
 export function extractSdkVersion(files) {
   const cargo = files.find((f) => f.file_path === 'Cargo.toml' || f.file_path?.endsWith('/Cargo.toml'))
-  if (!cargo?.content) return '22.0.11'
+  if (!cargo?.content) return '30.1.0'
   const match = cargo.content.match(/soroban-sdk\s*=\s*["']?([^"'\n]+)/)
-  return match?.[1]?.trim() || '22.0.11'
+  return match?.[1]?.trim() || '30.1.0'
 }
 
 export function buildTerminalOutput(outputLog) {

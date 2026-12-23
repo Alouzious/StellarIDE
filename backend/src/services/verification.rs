@@ -10,6 +10,7 @@ use uuid::Uuid;
 use crate::{
     config::Config,
     models::{project::Project, project_file::ProjectFile},
+    services::soroban,
 };
 
 const MIN_CONTRACT_ID_LENGTH: usize = 20;
@@ -153,6 +154,8 @@ async fn fetch_chain_wasm(
             network,
             "--rpc-url",
             &rpc_url,
+            "--network-passphrase",
+            soroban::network_passphrase(network),
             "--out-file",
             tmp.to_str().context("invalid temp path")?,
         ])

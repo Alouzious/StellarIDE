@@ -28,13 +28,13 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 # Download pre-built stellar CLI binary
-RUN curl -L https://github.com/stellar/stellar-cli/releases/download/v23.4.0/stellar-cli-23.4.0-x86_64-unknown-linux-gnu.tar.gz \
+RUN curl -L https://github.com/stellar/stellar-cli/releases/download/v30.1.0/stellar-cli-30.1.0-x86_64-unknown-linux-gnu.tar.gz \
     | tar -xz -C /usr/local/bin \
     && chmod +x /usr/local/bin/stellar \
     && ln -sf /usr/local/bin/stellar /usr/local/bin/soroban
 
 # wasm32 target for compile/test
-RUN rustup target add wasm32-unknown-unknown
+RUN rustup target add wasm32v1-none
 
 # Scout static analyzer for contract auditing (local execution on Render)
 RUN cargo install cargo-scout-audit --version 0.3.16
@@ -43,7 +43,7 @@ RUN cargo install cargo-scout-audit --version 0.3.16
 RUN mkdir -p /tmp/scout-warmup/src && \
     echo '#![no_std]\nuse soroban_sdk::{contract, contractimpl};\n#[contract]\npub struct W;\n#[contractimpl]\nimpl W {}' \
     > /tmp/scout-warmup/src/lib.rs && \
-    echo '[package]\nname="warmup"\nversion="0.1.0"\nedition="2021"\n[lib]\ncrate-type=["cdylib"]\n[dependencies]\nsoroban-sdk={version="22"}' \
+    echo '[package]\nname="warmup"\nversion="0.1.0"\nedition="2021"\n[lib]\ncrate-type=["cdylib"]\n[dependencies]\nsoroban-sdk={version="30"}' \
     > /tmp/scout-warmup/Cargo.toml && \
     cd /tmp/scout-warmup && \
     cargo scout-audit --output-format json || true

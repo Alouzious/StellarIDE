@@ -248,7 +248,7 @@ pub async fn compile_project(
         &CollabMessage::CompileOutput {
             user_id: auth.id,
             user_name,
-            command: "cargo build --target wasm32-unknown-unknown --release".into(),
+            command: "stellar contract build".into(),
             lines: result.logs.clone(),
             success: result.success,
             status: result.status.clone(),
@@ -493,7 +493,7 @@ pub async fn compile_project_stream(
                     &CollabMessage::CompileOutput {
                         user_id: auth_id,
                         user_name: user_name.clone(),
-                        command: "cargo build --target wasm32-unknown-unknown --release".into(),
+                        command: "stellar contract build".into(),
                         lines: vec![],
                         success: r.success,
                         status: r.status.clone(),

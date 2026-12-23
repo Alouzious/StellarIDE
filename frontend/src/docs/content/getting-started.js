@@ -32,7 +32,7 @@ The IDE layout:
 The terminal streams output from:
 
 \`\`\`bash
-cargo build --target wasm32-unknown-unknown --release
+stellar contract build
 \`\`\`
 
 On success, a \`.wasm\` artifact is saved to your project files and is ready to deploy.`,
