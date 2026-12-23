@@ -12,6 +12,7 @@ backend/target
 
 # misc
 .DS_Store
+*:Zone.Identifier
 .vscode/
 .idea/
 .env
