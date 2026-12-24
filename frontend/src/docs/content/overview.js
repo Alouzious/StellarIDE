@@ -32,7 +32,7 @@ Contract commands run in a sandbox environment (Docker locally, or directly on t
       title: 'Requirements',
       body: `To self-host StellarIDE you need:
 
-- Node.js 18+ and Rust (for development)
+- Node.js 24+ and Rust (for development)
 - PostgreSQL database
 - Docker (recommended for compile/test/deploy/audit sandbox)
 - Optional: \`GROQ_API_KEY\` for AI features
