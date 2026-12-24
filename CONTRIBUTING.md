@@ -67,10 +67,10 @@ npm run dev
 
 Open <http://localhost:5173>. The frontend’s `VITE_API_URL` should be `http://localhost:8080`.
 
-To compile, test, deploy, or audit Soroban contracts in local mode, install the Stellar CLI and add Rust’s `wasm32-unknown-unknown` target:
+To compile, test, deploy, or audit Soroban contracts in local mode, install the Stellar CLI (v30 or newer) and add Rust’s `wasm32v1-none` target:
 
 ```bash
-rustup target add wasm32-unknown-unknown
+rustup target add wasm32v1-none
 ```
 
 ### Optional integrations
