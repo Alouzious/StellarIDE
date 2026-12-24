@@ -112,7 +112,7 @@ impl HelloContract {
 
 fn token_lib() -> &'static str {
     r##"#![no_std]
-use soroban_sdk::{contract, contractimpl, contracttype, Address, Env, Symbol};
+use soroban_sdk::{contract, contractimpl, contracttype, Address, Env};
 
 /// SEP-41 style fungible token with mint, burn, transfer, and allowance.
 #[contract]
@@ -195,7 +195,7 @@ impl TokenContract {
         let allowed: i128 = env
             .storage()
             .instance()
-            .get(&DataKey::Allowance(from.clone(), spender))
+            .get(&DataKey::Allowance(from.clone(), spender.clone()))
             .unwrap_or(0);
         if allowed < amount {
             panic!("insufficient allowance");
@@ -242,7 +242,7 @@ impl TokenContract {
 
 fn nft_lib() -> &'static str {
     r##"#![no_std]
-use soroban_sdk::{contract, contractimpl, contracttype, Address, Env, String, Symbol};
+use soroban_sdk::{contract, contractimpl, contracttype, Address, Env, String};
 
 /// Non-fungible token with mint, transfer, owner lookup, and metadata URI.
 #[contract]
@@ -482,13 +482,13 @@ impl MultisigContract {
     /// Initialize signers and approval threshold.
     pub fn initialize(env: Env, admin: Address, signers: Vec<Address>, threshold: u32) {
         admin.require_auth();
-        if threshold == 0 || threshold as usize > signers.len() {
+        if threshold == 0 || threshold > signers.len() {
             panic!("invalid threshold");
         }
         env.storage().instance().set(&DataKey::Threshold, &threshold);
-        env.storage().instance().set(&DataKey::SignerCount, &(signers.len() as u32));
+        env.storage().instance().set(&DataKey::SignerCount, &signers.len());
         for (i, signer) in signers.iter().enumerate() {
-            env.storage().instance().set(&DataKey::Signer(i as u32), signer);
+            env.storage().instance().set(&DataKey::Signer(i as u32), &signer);
         }
         env.storage().instance().set(&DataKey::NextProposal, &1u32);
     }
