@@ -194,9 +194,9 @@ export default function RegisterPage() {
               />
               <span className="text-sm text-stellar-muted">
                 I agree to the{' '}
-                <a href="#" className="text-stellar-accent hover:underline">Terms of Service</a>
+                <Link to="/terms" className="text-stellar-accent hover:underline">Terms of Service</Link>
                 {' '}and{' '}
-                <a href="#" className="text-stellar-accent hover:underline">Privacy Policy</a>
+                <Link to="/privacy" className="text-stellar-accent hover:underline">Privacy Policy</Link>
               </span>
             </label>
             {errors.terms && <p className="mt-1.5 text-xs text-red-400">{errors.terms}</p>}

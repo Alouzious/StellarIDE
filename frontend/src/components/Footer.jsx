@@ -18,15 +18,15 @@ export default function Footer() {
       links: [
         { label: 'Documentation', href: '/docs/guide' },
         { label: 'API Reference', href: '/docs/api' },
-        { label: 'Changelog', href: '#' },
+        { label: 'Changelog', href: '/changelog' },
       ],
     },
     {
       title: 'Company',
       links: [
-        { label: 'About', href: '#' },
-        { label: 'Privacy Policy', href: '#' },
-        { label: 'Terms of Service', href: '#' },
+        { label: 'About', href: '/about' },
+        { label: 'Privacy Policy', href: '/privacy' },
+        { label: 'Terms of Service', href: '/terms' },
       ],
     },
   ]
