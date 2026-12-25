@@ -13,6 +13,7 @@ import OAuthCallbackPage from './pages/OAuthCallbackPage'
 import NotFoundPage from './pages/NotFoundPage'
 import DocsLayout from './layouts/DocsLayout'
 import DocsContentPage from './pages/docs/DocsContentPage'
+import InfoPage from './pages/InfoPage'
 
 export default function App() {
   return (
@@ -21,6 +22,10 @@ export default function App() {
         {/* Public pages with Navbar + Footer */}
         <Route element={<PublicLayout />}>
           <Route index element={<LandingPage />} />
+          <Route path="changelog" element={<InfoPage page="changelog" />} />
+          <Route path="about" element={<InfoPage page="about" />} />
+          <Route path="privacy" element={<InfoPage page="privacy" />} />
+          <Route path="terms" element={<InfoPage page="terms" />} />
         </Route>
 
         {/* Documentation */}
