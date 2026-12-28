@@ -35,7 +35,7 @@ You’ll need [Docker](https://docs.docker.com/get-docker/) with Docker Compose 
 
 ### Option 2: Run the frontend and backend directly
 
-You’ll need Node.js 20+, Rust/Cargo, and PostgreSQL. Docker Compose can start just the database:
+You’ll need Node.js 24+, Rust/Cargo, and PostgreSQL. Docker Compose can start just the database:
 
 ```bash
 docker compose up -d postgres

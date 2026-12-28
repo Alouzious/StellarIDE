@@ -108,7 +108,7 @@ StellarIDE/
 ### Prerequisites
 
 - [Docker](https://docs.docker.com/get-docker/) + Docker Compose v2 **OR**
-- Rust (for backend) + Node.js 20+ (for frontend)
+- Rust (for backend) + Node.js 24+ (for frontend)
 - A PostgreSQL database ([Neon](https://neon.tech) free tier works well)
 
 ---
