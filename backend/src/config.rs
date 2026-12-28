@@ -1,5 +1,17 @@
 use anyhow::Context;
 
+/// Default Mainnet RPC endpoint. SDF only runs RPC for Testnet and Futurenet;
+/// see https://developers.stellar.org/docs/data/apis/rpc/providers
+pub const DEFAULT_MAINNET_RPC_URL: &str = "https://mainnet.sorobanrpc.com";
+
+/// Uses the configured Mainnet RPC address, or the default when it is unset or blank.
+fn mainnet_rpc_url(configured: Option<String>) -> String {
+    configured
+        .map(|url| url.trim().to_string())
+        .filter(|url| !url.is_empty())
+        .unwrap_or_else(|| DEFAULT_MAINNET_RPC_URL.to_string())
+}
+
 #[derive(Clone, Debug)]
 pub struct Config {
     pub database_url: String,
@@ -22,6 +34,8 @@ pub struct Config {
     pub soroban_sdk_version: String,
     pub soroban_network: String,
     pub soroban_rpc_url: String,
+    /// RPC endpoint used for Mainnet. SDF does not run one, so this points at a provider.
+    pub soroban_mainnet_rpc_url: String,
     pub soroban_cli_path: String,
     pub soroban_deploy_secret_key: Option<String>,
     pub soroban_audit_command: Option<String>,
@@ -63,6 +77,9 @@ impl Config {
             soroban_network: std::env::var("SOROBAN_NETWORK").unwrap_or_else(|_| "testnet".into()),
             soroban_rpc_url: std::env::var("SOROBAN_RPC_URL")
                 .unwrap_or_else(|_| "https://soroban-testnet.stellar.org".into()),
+            soroban_mainnet_rpc_url: mainnet_rpc_url(
+                std::env::var("SOROBAN_MAINNET_RPC_URL").ok(),
+            ),
             soroban_cli_path: std::env::var("SOROBAN_CLI_PATH")
                 .unwrap_or_else(|_| "soroban".into()),
             soroban_deploy_secret_key: std::env::var("SOROBAN_DEPLOY_SECRET_KEY").ok(),
@@ -70,5 +87,29 @@ impl Config {
                 .ok()
                 .or_else(|| Some("cargo scout-audit".into())),
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn mainnet_rpc_url_defaults_when_unset() {
+        assert_eq!(mainnet_rpc_url(None), DEFAULT_MAINNET_RPC_URL);
+    }
+
+    #[test]
+    fn mainnet_rpc_url_defaults_when_blank() {
+        assert_eq!(mainnet_rpc_url(Some(String::new())), DEFAULT_MAINNET_RPC_URL);
+        assert_eq!(mainnet_rpc_url(Some("   ".into())), DEFAULT_MAINNET_RPC_URL);
+    }
+
+    #[test]
+    fn mainnet_rpc_url_uses_the_configured_address() {
+        assert_eq!(
+            mainnet_rpc_url(Some(" https://rpc.example.com ".into())),
+            "https://rpc.example.com"
+        );
     }
 }

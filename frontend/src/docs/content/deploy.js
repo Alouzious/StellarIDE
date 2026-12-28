@@ -38,7 +38,7 @@ Content-Type: application/json
 }
 \`\`\`
 
-On success the terminal shows the contract ID and links to Stellar Expert and Stellar Lab.`,
+On success the terminal shows the contract ID and a link to Stellar Expert.`,
     },
     {
       id: 'testnet-funding',
