@@ -32,6 +32,7 @@ export default function MainnetDeployModal({
   walletAddress,
   balance,
   wasmFileName,
+  constructorArgs = [],
   deploying = false,
 }) {
   const [acknowledged, setAcknowledged] = useState(false)
@@ -113,6 +114,16 @@ export default function MainnetDeployModal({
             <div className="col-span-2 rounded-lg border border-stellar-border bg-stellar-surface p-3 space-y-1">
               <span className="text-stellar-border uppercase tracking-wider">WASM</span>
               <p className="font-mono text-stellar-text truncate" title={wasmFileName}>{wasmFileName}</p>
+            </div>
+          )}
+          {constructorArgs.length > 0 && (
+            <div className="col-span-2 rounded-lg border border-stellar-border bg-stellar-surface p-3 space-y-1">
+              <span className="text-stellar-border uppercase tracking-wider">Constructor arguments</span>
+              {constructorArgs.map((arg) => (
+                <p key={arg.name} className="font-mono text-stellar-text break-all">
+                  {arg.name} = {arg.value}
+                </p>
+              ))}
             </div>
           )}
         </div>

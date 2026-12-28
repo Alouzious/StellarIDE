@@ -23,6 +23,25 @@ Choose:
 Deployment uses the Stellar CLI (\`stellar contract deploy\`) under the hood.`,
     },
     {
+      id: 'constructor-arguments',
+      title: 'Constructor arguments',
+      body: `A contract can have a \`__constructor\` function. It runs once, when the contract is deployed, and cannot be called afterwards. Use it to set the admin or owner, so nobody else can claim the contract after it is deployed.
+
+When your compiled contract has a constructor, the deploy panel shows one field for each of its parameters:
+
+- **Address**: an account (\`G…\`) or contract (\`C…\`) address. **Use my wallet** fills in the wallet you deploy with.
+- **Numbers**: whole numbers, checked against the range of the type (\`u32\`, \`i128\`, …)
+- **Text** (\`String\`, \`Symbol\`): type it as it is, without quotes. For an empty \`String\`, type \`""\`
+- **Bytes** (\`Bytes\`, \`BytesN\`): hex, for example \`0a1b2c\`
+- **Bool**: \`true\` or \`false\`
+- **Lists** (\`Vec\`): one item per line, or a JSON list such as \`["G…", "G…"]\`
+- **Optional values** (\`Option\`): leave the field empty for none
+
+The Token, NFT, Voting, Escrow and Multisig templates use a constructor. Maps, tuples and custom types are not supported in the panel yet; deploy those contracts with the Stellar CLI.
+
+With a connected wallet the values are sent as \`constructorArgs\` in the create-contract operation. With a generated wallet the backend passes them to \`stellar contract deploy … -- --name=value\`, so over the API each \`value\` is the text the Stellar CLI takes for that argument.`,
+    },
+    {
       id: 'streaming',
       title: 'Streaming deploy',
       body: `Deploy output streams via SSE:
@@ -34,7 +53,8 @@ Content-Type: application/json
 {
   "network": "testnet",
   "wallet_address": "G...",
-  "secret_key": "S..."   // generated wallet only; connected wallets sign in browser
+  "secret_key": "S...",  // generated wallet only; connected wallets sign in browser
+  "constructor_args": [{ "name": "admin", "value": "G..." }]  // optional
 }
 \`\`\`
 

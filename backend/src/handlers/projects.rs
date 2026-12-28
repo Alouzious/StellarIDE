@@ -291,6 +291,8 @@ pub struct DeployProjectRequest {
     pub wallet_address: Option<String>,
     pub network: Option<String>,
     pub secret_key: Option<String>,
+    #[serde(default)]
+    pub constructor_args: Vec<soroban::ConstructorArg>,
 }
 
 pub async fn deploy_project(
@@ -321,6 +323,8 @@ pub async fn deploy_project(
             "Wallet address is required. Connect Freighter before deploying.".into(),
         ));
     }
+    soroban::constructor_args_suffix(&body.constructor_args)
+        .map_err(|err| AppError::BadRequest(err.to_string()))?;
 
     let user_name = user_display_name(&state, auth.id).await;
     state.collab.deploy_locks.insert(
@@ -349,6 +353,7 @@ pub async fn deploy_project(
             wallet_address,
             network: body.network,
             secret_key: body.secret_key,
+            constructor_args: body.constructor_args,
         },
         require_cargo,
     )
@@ -632,6 +637,8 @@ pub async fn deploy_project_stream(
             "Wallet address is required. Connect Freighter before deploying.".into(),
         ));
     }
+    soroban::constructor_args_suffix(&body.constructor_args)
+        .map_err(|err| AppError::BadRequest(err.to_string()))?;
 
     let user_name = user_display_name(&state, auth.id).await;
     state.collab.deploy_locks.insert(
@@ -660,6 +667,7 @@ pub async fn deploy_project_stream(
         wallet_address,
         network: body.network,
         secret_key: body.secret_key,
+        constructor_args: body.constructor_args,
     };
 
     tokio::spawn(async move {

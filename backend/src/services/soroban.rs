@@ -1,4 +1,5 @@
 use std::{
+    collections::HashSet,
     path::{Path, PathBuf},
     process::Stdio,
     sync::Arc,
@@ -6,7 +7,7 @@ use std::{
 };
 
 use anyhow::{anyhow, Context};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use tokio::{
     fs,
     io::{AsyncBufReadExt, BufReader},
@@ -19,6 +20,10 @@ use base64::{engine::general_purpose, Engine as _};
 use crate::{config::Config, models::project_file::ProjectFile};
 
 const MIN_CONTRACT_ID_LENGTH: usize = 20;
+const MAX_CONSTRUCTOR_ARGS: usize = 32;
+// The contract spec stores parameter names in at most 30 characters.
+const MAX_CONSTRUCTOR_ARG_NAME_LENGTH: usize = 30;
+const MAX_CONSTRUCTOR_ARG_VALUE_LENGTH: usize = 4096;
 
 #[derive(Debug, Serialize)]
 pub struct SorobanCommandResponse {
@@ -34,11 +39,19 @@ pub struct SorobanCommandResponse {
     pub contract_id: Option<String>,
 }
 
+/// One `__constructor` argument, as text the Stellar CLI turns into the declared type.
+#[derive(Debug, Clone, Deserialize)]
+pub struct ConstructorArg {
+    pub name: String,
+    pub value: String,
+}
+
 #[derive(Debug)]
 pub struct DeployRequest {
     pub wallet_address: String,
     pub network: Option<String>,
     pub secret_key: Option<String>,
+    pub constructor_args: Vec<ConstructorArg>,
 }
 
 pub(crate) const NO_CARGO_MSG: &str = "No Cargo.toml found. Please select the folder containing your Soroban contract.";
@@ -193,6 +206,7 @@ pub async fn run_deploy(
     request: DeployRequest,
     require_cargo_toml: bool,
 ) -> anyhow::Result<SorobanCommandResponse> {
+    let constructor_args = constructor_args_suffix(&request.constructor_args)?;
     let workspace = write_workspace(project_id, files, &config.soroban_sdk_version, require_cargo_toml).await?;
     let start = Instant::now();
 
@@ -246,13 +260,14 @@ if [ -z "$WASM_PATH" ]; then
   WASM_PATH=$(find target/wasm32-unknown-unknown/release -maxdepth 1 -name '*.wasm' | head -n 1)
 fi
 if [ -z "$WASM_PATH" ]; then echo 'No WASM artifact found' >&2; exit 1; fi
-{cli_bin} contract deploy --wasm "$WASM_PATH" --source {key_name} --global --network {net_flag} --network-passphrase "{passphrase}"
+{cli_bin} contract deploy --wasm "$WASM_PATH" --source {key_name} --global --network {net_flag} --network-passphrase "{passphrase}"{constructor_args}
 rm -f /root/.config/stellar/identity/{key_name}.toml"#,
         secret_escaped = shell_escape(&secret),
         key_name = key_name,
         cli_bin = cli_bin,
         net_flag = net_flag,
         passphrase = passphrase,
+        constructor_args = constructor_args,
     );
     let result = execute_script(config, &workspace, &deploy_script).await;
     cleanup_workspace(&workspace).await;
@@ -620,6 +635,7 @@ pub async fn run_deploy_stream(
     require_cargo_toml: bool,
     on_line: LineSink,
 ) -> anyhow::Result<SorobanCommandResponse> {
+    let constructor_args = constructor_args_suffix(&request.constructor_args)?;
     let workspace = write_workspace(project_id, files, &config.soroban_sdk_version, require_cargo_toml).await?;
     let start = Instant::now();
 
@@ -658,6 +674,9 @@ pub async fn run_deploy_stream(
         "   Wallet: {}...",
         request.wallet_address.chars().take(8).collect::<String>()
     ));
+    for arg in &request.constructor_args {
+        on_line(format!("   Constructor: {} = {}", arg.name, arg.value));
+    }
 
     let cli_bin = {
         let p = config.soroban_cli_path.trim();
@@ -685,13 +704,14 @@ if [ -z "$WASM_PATH" ]; then
   WASM_PATH=$(find target/wasm32-unknown-unknown/release -maxdepth 1 -name '*.wasm' | head -n 1)
 fi
 if [ -z "$WASM_PATH" ]; then echo 'No WASM artifact found' >&2; exit 1; fi
-{cli_bin} contract deploy --wasm "$WASM_PATH" --source {key_name} --global --network {net_flag} --network-passphrase "{passphrase}"
+{cli_bin} contract deploy --wasm "$WASM_PATH" --source {key_name} --global --network {net_flag} --network-passphrase "{passphrase}"{constructor_args}
 rm -f /root/.config/stellar/identity/{key_name}.toml"#,
         secret_escaped = shell_escape(&secret),
         key_name = key_name,
         cli_bin = cli_bin,
         net_flag = net_flag,
         passphrase = passphrase,
+        constructor_args = constructor_args,
     );
 
     let collected: Arc<tokio::sync::Mutex<Vec<String>>> = Arc::new(tokio::sync::Mutex::new(Vec::new()));
@@ -908,6 +928,62 @@ fn shell_escape(value: &str) -> String {
     format!("'{}'", value.replace('\'', "'\"'\"'"))
 }
 
+fn is_constructor_arg_name(name: &str) -> bool {
+    let mut chars = name.chars();
+    let starts_like_an_identifier = chars
+        .next()
+        .is_some_and(|c| c.is_ascii_alphabetic() || c == '_');
+    starts_like_an_identifier
+        && name.len() <= MAX_CONSTRUCTOR_ARG_NAME_LENGTH
+        && chars.all(|c| c.is_ascii_alphanumeric() || c == '_')
+}
+
+/// Builds the ` -- --name=value …` end of the `stellar contract deploy` command.
+///
+/// The text goes into a shell script, so a name must be a plain identifier and
+/// each `--name=value` is quoted as one word. An argument can then never start
+/// a command of its own or pass as another flag of the CLI.
+pub(crate) fn constructor_args_suffix(args: &[ConstructorArg]) -> anyhow::Result<String> {
+    if args.len() > MAX_CONSTRUCTOR_ARGS {
+        return Err(anyhow!(
+            "Too many constructor arguments: {} (the limit is {MAX_CONSTRUCTOR_ARGS})",
+            args.len()
+        ));
+    }
+
+    let mut seen = HashSet::new();
+    let mut suffix = String::new();
+    for arg in args {
+        if !is_constructor_arg_name(&arg.name) {
+            return Err(anyhow!(
+                "Invalid constructor argument name {:?}: use letters, digits and underscores only",
+                arg.name
+            ));
+        }
+        if !seen.insert(arg.name.as_str()) {
+            return Err(anyhow!("Constructor argument {:?} is given more than once", arg.name));
+        }
+        if arg.value.len() > MAX_CONSTRUCTOR_ARG_VALUE_LENGTH {
+            return Err(anyhow!(
+                "Constructor argument {:?} is too long (the limit is {MAX_CONSTRUCTOR_ARG_VALUE_LENGTH} bytes)",
+                arg.name
+            ));
+        }
+        if arg.value.chars().any(char::is_control) {
+            return Err(anyhow!(
+                "Constructor argument {:?} contains a control character such as a line break",
+                arg.name
+            ));
+        }
+        if suffix.is_empty() {
+            suffix.push_str(" --");
+        }
+        suffix.push(' ');
+        suffix.push_str(&shell_escape(&format!("--{}={}", arg.name, arg.value)));
+    }
+    Ok(suffix)
+}
+
 fn contract_cli_command(configured_path: &str) -> String {
     let trimmed = configured_path.trim();
     if trimmed.eq_ignore_ascii_case("soroban") {
@@ -935,7 +1011,14 @@ pub(crate) async fn cleanup_workspace(workspace: &Path) {
 
 #[cfg(test)]
 mod tests {
-    use super::{contract_cli_command, sanitize_relative_path};
+    use super::{constructor_args_suffix, contract_cli_command, sanitize_relative_path, ConstructorArg};
+
+    fn arg(name: &str, value: &str) -> ConstructorArg {
+        ConstructorArg {
+            name: name.into(),
+            value: value.into(),
+        }
+    }
 
     #[test]
     fn allows_nested_relative_paths() {
@@ -953,5 +1036,108 @@ mod tests {
         let command = contract_cli_command("soroban");
         assert!(command.contains("command -v soroban"));
         assert!(command.contains("command -v stellar"));
+    }
+
+    #[test]
+    fn no_constructor_args_leave_the_deploy_command_unchanged() {
+        assert_eq!(constructor_args_suffix(&[]).unwrap(), "");
+    }
+
+    #[test]
+    fn constructor_args_follow_a_double_dash() {
+        let suffix = constructor_args_suffix(&[
+            arg("admin", "GAAZI4TCR3TY5OJHCTJC2A4QSY6CJWJH5IAJTGKIN2ER7LBNVKOCCWN7"),
+            arg("amount", "-100"),
+        ])
+        .unwrap();
+        assert_eq!(
+            suffix,
+            " -- '--admin=GAAZI4TCR3TY5OJHCTJC2A4QSY6CJWJH5IAJTGKIN2ER7LBNVKOCCWN7' '--amount=-100'"
+        );
+    }
+
+    #[test]
+    fn constructor_arg_names_must_be_identifiers() {
+        let long_name = "a".repeat(31);
+        for name in [
+            "",
+            "1admin",
+            "admin name",
+            "admin;id",
+            "admin-file-path",
+            "--admin",
+            "admin=1",
+            "admin'",
+            "$(id)",
+            "ädmin",
+            long_name.as_str(),
+        ] {
+            assert!(
+                constructor_args_suffix(&[arg(name, "1")]).is_err(),
+                "accepted the name {name:?}"
+            );
+        }
+        assert!(constructor_args_suffix(&[arg("token_id", "1"), arg("_x9", "1")]).is_ok());
+    }
+
+    #[test]
+    fn constructor_args_are_limited() {
+        assert!(constructor_args_suffix(&[arg("admin", "1"), arg("admin", "2")]).is_err());
+        assert!(constructor_args_suffix(&[arg("name", "line one\nline two")]).is_err());
+        assert!(constructor_args_suffix(&[arg("name", "nul\0byte")]).is_err());
+        assert!(constructor_args_suffix(&[arg("name", &"x".repeat(4097))]).is_err());
+        assert!(constructor_args_suffix(&[arg("name", &"x".repeat(4096))]).is_ok());
+
+        let many: Vec<ConstructorArg> = (0..33).map(|i| arg(&format!("a{i}"), "1")).collect();
+        assert!(constructor_args_suffix(&many).is_err());
+        assert!(constructor_args_suffix(&many[..32]).is_ok());
+    }
+
+    /// Runs the suffix through a real shell and checks that every argument
+    /// arrives as exactly one word, with nothing executed along the way.
+    #[cfg(unix)]
+    #[test]
+    fn constructor_arg_values_reach_the_cli_as_single_words() {
+        let values = [
+            "plain",
+            "",
+            "two words",
+            "it's",
+            "'; echo INJECTED; '",
+            "\"; echo INJECTED; \"",
+            "$(echo INJECTED)",
+            "`echo INJECTED`",
+            "a && echo INJECTED",
+            "a | cat /etc/passwd",
+            "> /tmp/stellaride_injected",
+            "$HOME ${PATH} \\ * ? ~ # !",
+            "--source other",
+            "[\"GAAZI4TCR3TY5OJHCTJC2A4QSY6CJWJH5IAJTGKIN2ER7LBNVKOCCWN7\",\"x\"]",
+        ];
+        let args: Vec<ConstructorArg> = values
+            .iter()
+            .enumerate()
+            .map(|(i, value)| arg(&format!("a{i}"), value))
+            .collect();
+        let suffix = constructor_args_suffix(&args).unwrap();
+
+        let output = std::process::Command::new("sh")
+            .arg("-c")
+            .arg(format!("printf '%s\\0'{suffix}"))
+            .output()
+            .expect("sh is available");
+        assert!(output.status.success());
+
+        let stdout = String::from_utf8(output.stdout).unwrap();
+        let words: Vec<&str> = stdout.split_terminator('\0').collect();
+        let mut expected = vec!["--".to_string()];
+        expected.extend(
+            values
+                .iter()
+                .enumerate()
+                .map(|(i, value)| format!("--a{i}={value}")),
+        );
+        assert_eq!(words, expected);
+        assert!(!std::path::Path::new("/tmp/stellaride_injected").exists());
     }
 }

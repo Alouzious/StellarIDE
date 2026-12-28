@@ -42,6 +42,7 @@ import {
   mainnetDeployReady,
   MAINNET_MIN_XLM,
 } from '../lib/mainnetDeploy'
+import { buildConstructorArgs, constructorPlaceholder, readConstructor } from '../lib/constructorArgs'
 import api, { getWsBaseUrl } from '../services/api'
 import { buildExplainChatMessage } from '../lib/aiContext'
 import { ToastContainer } from '../components/ui/Toast'
@@ -240,8 +241,14 @@ function DeployPanel({ onClose, projectId }) {
   const [checkingConnectedBal, setCheckingConnectedBal] = useState(false)
   const [verifyContractId, setVerifyContractId] = useState('')
   const [mainnetModalOpen, setMainnetModalOpen] = useState(false)
+  const [constructorValues, setConstructorValues] = useState({})
 
   const wasmFile = files.find((f) => f.file_path?.endsWith('.wasm'))
+  const constructorInfo = useMemo(() => readConstructor(wasmFile?.content), [wasmFile?.content])
+  const constructorArgs = useMemo(
+    () => buildConstructorArgs(constructorInfo, constructorValues),
+    [constructorInfo, constructorValues]
+  )
   const isMainnet = network === 'mainnet'
   const step1Done = !!generatedWallet
   const step2Done = walletFunded
@@ -259,7 +266,8 @@ function DeployPanel({ onClose, projectId }) {
     auditStatus,
   })
   const mainnetReady = !isMainnet || mainnetDeployReady(mainnetChecklist)
-  const deployReady = !!wasmFile && mainnetReady && (
+  const deployerAddress = connectedAddress || generatedWallet?.publicKey
+  const deployReady = !!wasmFile && mainnetReady && constructorArgs.ok && (
     isMainnet
       ? usingConnectedWallet && networkOk && connectedBalNum >= MAINNET_MIN_XLM
       : (usingConnectedWallet && networkOk) || (!usingConnectedWallet && step3Ready)
@@ -350,6 +358,7 @@ function DeployPanel({ onClose, projectId }) {
         useExternalWallet: true,
         files,
         signTransaction: kit.signTransaction.bind(kit),
+        constructorArgs,
       })
       if (result.rejected) {
         toast.error('Transaction rejected in wallet')
@@ -368,6 +377,7 @@ function DeployPanel({ onClose, projectId }) {
       network,
       secretKey: generatedWallet.secretKey,
       useExternalWallet: false,
+      constructorArgs,
     })
     if (result?.contractId) setLastDeployContractId(result.contractId)
     setMainnetModalOpen(false)
@@ -681,6 +691,66 @@ function DeployPanel({ onClose, projectId }) {
           {wasmFile && <CheckCircle className="w-4 h-4 text-green-400 flex-shrink-0" />}
         </div>
 
+        {constructorInfo.error && (
+          <p className="text-xs text-amber-300 leading-relaxed px-1">
+            {constructorInfo.error}. If this contract has a constructor, its arguments cannot be sent.
+          </p>
+        )}
+
+        {constructorInfo.params.length > 0 && (
+          <div className="rounded-lg border border-stellar-border bg-stellar-surface p-3 space-y-3">
+            <div className="space-y-1">
+              <p className="text-xs font-semibold text-stellar-heading uppercase tracking-wider">
+                Constructor arguments
+              </p>
+              <p className="text-xs text-stellar-muted leading-relaxed">
+                The contract&apos;s constructor runs once, at deploy, with these values.
+              </p>
+            </div>
+            {constructorInfo.params.map((param) => {
+              const fieldId = `constructor-arg-${param.name}`
+              const value = constructorValues[param.name] ?? ''
+              const error = constructorArgs.errors[param.name]
+              const unsupported = param.type.kind === 'unsupported'
+              const showError = !!error && (unsupported || value.trim() !== '')
+              const setValue = (next) => setConstructorValues((prev) => ({ ...prev, [param.name]: next }))
+              const fieldProps = {
+                id: fieldId,
+                value,
+                onChange: (e) => setValue(e.target.value),
+                placeholder: constructorPlaceholder(param.type),
+                spellCheck: false,
+                autoComplete: 'off',
+                className: `w-full px-3 py-2 text-xs font-mono bg-stellar-card border rounded-lg text-stellar-text placeholder:text-stellar-border focus:outline-none focus:border-stellar-accent/50 ${
+                  showError ? 'border-red-500/50' : 'border-stellar-border'
+                }`,
+              }
+              return (
+                <div key={param.name} className="space-y-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <label htmlFor={fieldId} className="text-xs font-mono text-stellar-text">
+                      {param.name} <span className="text-stellar-muted">{param.type.label}</span>
+                    </label>
+                    {param.type.kind === 'address' && deployerAddress && (
+                      <button
+                        type="button"
+                        onClick={() => setValue(deployerAddress)}
+                        className="text-[11px] text-stellar-accent hover:underline flex-shrink-0"
+                      >
+                        Use my wallet
+                      </button>
+                    )}
+                  </div>
+                  {!unsupported && (param.type.kind === 'vec'
+                    ? <textarea rows={3} {...fieldProps} />
+                    : <input type="text" {...fieldProps} />)}
+                  {showError && <p className="text-[11px] text-red-300 leading-relaxed">{error}</p>}
+                </div>
+              )
+            })}
+          </div>
+        )}
+
         {isMainnet && connectedAddress && (
           <div className="rounded-lg border border-stellar-border bg-stellar-surface p-3 space-y-2">
             <p className="text-xs font-semibold text-stellar-heading uppercase tracking-wider">
@@ -739,6 +809,7 @@ function DeployPanel({ onClose, projectId }) {
         {!deployReady && (
           <div className="text-xs text-stellar-border space-y-1 px-1">
             {!wasmFile && <p>Compile your contract first</p>}
+            {wasmFile && !constructorArgs.ok && <p>Fill in the constructor arguments</p>}
             {isMainnet && wasmFile && !usingConnectedWallet && <p>Connect a Mainnet-funded wallet to continue</p>}
             {isMainnet && wasmFile && usingConnectedWallet && connectedBalNum < MAINNET_MIN_XLM && (
               <p>Fund your wallet with at least {MAINNET_MIN_XLM} XLM for deploy fees</p>
@@ -912,6 +983,7 @@ function DeployPanel({ onClose, projectId }) {
         walletAddress={connectedAddress}
         balance={connectedBalance}
         wasmFileName={wasmFile?.file_path}
+        constructorArgs={constructorArgs.cliArgs}
         deploying={isDeploying}
       />
     </div>
