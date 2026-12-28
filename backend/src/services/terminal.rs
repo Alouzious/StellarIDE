@@ -156,9 +156,9 @@ help() {
 StellarIDE Terminal - Available Commands:
 
 Soroban:
-  cargo build          Compile contract to WASM
-  cargo test           Run contract tests
-  cargo clippy         Lint your contract
+  stellar contract build           Compile contract to WASM
+  cargo test                       Run contract tests
+  cargo clippy                     Lint your contract
   stellar contract invoke --help   Invoke deployed contract
 
 Files:

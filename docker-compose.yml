@@ -46,7 +46,7 @@ services:
       GROQ_MODEL: ${GROQ_MODEL:-llama-3.1-8b-instant}
       SOROBAN_DOCKER_IMAGE: ${SOROBAN_DOCKER_IMAGE:-stellaride/soroban-sandbox:latest}
       SOROBAN_TIMEOUT_SECONDS: ${SOROBAN_TIMEOUT_SECONDS:-180}
-      SOROBAN_SDK_VERSION: ${SOROBAN_SDK_VERSION:-22.0.5}
+      SOROBAN_SDK_VERSION: ${SOROBAN_SDK_VERSION:-30.1.0}
       SOROBAN_NETWORK: ${SOROBAN_NETWORK:-testnet}
       SOROBAN_RPC_URL: ${SOROBAN_RPC_URL:-https://soroban-testnet.stellar.org}
       SOROBAN_CLI_PATH: ${SOROBAN_CLI_PATH:-soroban}

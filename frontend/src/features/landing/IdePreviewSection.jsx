@@ -9,7 +9,7 @@ export default function IdePreviewSection() {
   ]
 
   const LOG_LINES = [
-    { text: '$ cargo build --target wasm32-unknown-unknown', color: 'text-stellar-muted' },
+    { text: '$ stellar contract build', color: 'text-stellar-muted' },
     { text: '   Compiling token_contract v0.1.0', color: 'text-stellar-text' },
     { text: '   Finished release [optimized] target(s) in 4.23s', color: 'text-green-400' },
     { text: '✔  Contract compiled successfully', color: 'text-green-400' },

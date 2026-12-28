@@ -127,7 +127,7 @@ export default function HeroSection() {
                   <span>Ready</span>
                 </div>
                 <span>Rust</span>
-                <span>Soroban SDK v22</span>
+                <span>Soroban SDK v30</span>
                 <span className="ml-auto">Ln 1, Col 1</span>
               </div>
             </div>

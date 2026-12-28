@@ -112,9 +112,9 @@ export default function HeroSection() {
               <div className="flex items-center gap-4 px-4 py-2 border-t border-stellar-border bg-stellar-card text-[10px] font-mono text-stellar-muted">
                 <span>Rust</span>
                 <span>·</span>
-                <span>Soroban SDK 22.0.11</span>
+                <span>Soroban SDK 30.1.0</span>
                 <span>·</span>
-                <span>wasm32-unknown-unknown</span>
+                <span>wasm32v1-none</span>
                 <span className="ml-auto">UTF-8</span>
               </div>
             </div>

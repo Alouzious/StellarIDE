@@ -77,8 +77,8 @@ pub async fn run_compile(
         Err(err) => return Err(err),
     };
     let start = Instant::now();
-    let script = "rustup target add wasm32-unknown-unknown && cargo build --target wasm32-unknown-unknown --release";
-    let result = execute_script(config, &workspace, script).await;
+    let script = contract_build_script(config);
+    let result = execute_script(config, &workspace, &script).await;
 
     match result {
         Ok(command) => {
@@ -226,12 +226,8 @@ pub async fn run_deploy(
         }
     };
 
-    let cli_bin = {
-        let p = config.soroban_cli_path.trim();
-        if p.eq_ignore_ascii_case("soroban") { "stellar".to_string() } else { p.to_string() }
-    };
+    let cli_bin = stellar_cli_bin(config);
     let rpc = &config.soroban_rpc_url;
-    let passphrase = network_passphrase(&network);
     let net_flag = if network.eq_ignore_ascii_case("mainnet") { "mainnet" } else { "testnet" };
     // Use a unique ephemeral key name so parallel deploys don't collide
     let key_name = format!("sid_{}", Uuid::new_v4().simple());
@@ -241,18 +237,17 @@ mkdir -p /root/.config/stellar/identity
 printf 'secret_key = "%s"\n' {secret_escaped} > /root/.config/stellar/identity/{key_name}.toml
 WASM_PATH=$(find target -name '*.wasm' 2>/dev/null | head -n 1)
 if [ -z "$WASM_PATH" ]; then
-  rustup target add wasm32-unknown-unknown
-  cargo build --target wasm32-unknown-unknown --release
-  WASM_PATH=$(find target/wasm32-unknown-unknown/release -maxdepth 1 -name '*.wasm' | head -n 1)
+  rustup target add wasm32v1-none
+  {cli_bin} contract build
+  WASM_PATH=$(find target/wasm32v1-none/release -maxdepth 1 -name '*.wasm' | head -n 1)
 fi
 if [ -z "$WASM_PATH" ]; then echo 'No WASM artifact found' >&2; exit 1; fi
-{cli_bin} contract deploy --wasm "$WASM_PATH" --source {key_name} --global --network {net_flag} --network-passphrase "{passphrase}"
+{cli_bin} contract deploy --wasm "$WASM_PATH" --source {key_name} --network {net_flag}
 rm -f /root/.config/stellar/identity/{key_name}.toml"#,
         secret_escaped = shell_escape(&secret),
         key_name = key_name,
         cli_bin = cli_bin,
         net_flag = net_flag,
-        passphrase = passphrase,
     );
     let result = execute_script(config, &workspace, &deploy_script).await;
     cleanup_workspace(&workspace).await;
@@ -476,8 +471,8 @@ pub async fn run_compile_stream(
     };
 
     let start = Instant::now();
-    let script = "rustup target add wasm32-unknown-unknown && cargo build --target wasm32-unknown-unknown --release";
-    let exit_code = execute_script_streaming(config, &workspace, script, on_line.clone()).await;
+    let script = contract_build_script(config);
+    let exit_code = execute_script_streaming(config, &workspace, &script, on_line.clone()).await;
 
     match exit_code {
         Ok(code) => {
@@ -659,15 +654,7 @@ pub async fn run_deploy_stream(
         request.wallet_address.chars().take(8).collect::<String>()
     ));
 
-    let cli_bin = {
-        let p = config.soroban_cli_path.trim();
-        if p.eq_ignore_ascii_case("soroban") {
-            "stellar".to_string()
-        } else {
-            p.to_string()
-        }
-    };
-    let passphrase = network_passphrase(&network);
+    let cli_bin = stellar_cli_bin(config);
     let net_flag = if network.eq_ignore_ascii_case("mainnet") {
         "mainnet"
     } else {
@@ -680,18 +667,17 @@ mkdir -p /root/.config/stellar/identity
 printf 'secret_key = "%s"\n' {secret_escaped} > /root/.config/stellar/identity/{key_name}.toml
 WASM_PATH=$(find target -name '*.wasm' 2>/dev/null | head -n 1)
 if [ -z "$WASM_PATH" ]; then
-  rustup target add wasm32-unknown-unknown
-  cargo build --target wasm32-unknown-unknown --release
-  WASM_PATH=$(find target/wasm32-unknown-unknown/release -maxdepth 1 -name '*.wasm' | head -n 1)
+  rustup target add wasm32v1-none
+  {cli_bin} contract build
+  WASM_PATH=$(find target/wasm32v1-none/release -maxdepth 1 -name '*.wasm' | head -n 1)
 fi
 if [ -z "$WASM_PATH" ]; then echo 'No WASM artifact found' >&2; exit 1; fi
-{cli_bin} contract deploy --wasm "$WASM_PATH" --source {key_name} --global --network {net_flag} --network-passphrase "{passphrase}"
+{cli_bin} contract deploy --wasm "$WASM_PATH" --source {key_name} --network {net_flag}
 rm -f /root/.config/stellar/identity/{key_name}.toml"#,
         secret_escaped = shell_escape(&secret),
         key_name = key_name,
         cli_bin = cli_bin,
         net_flag = net_flag,
-        passphrase = passphrase,
     );
 
     let collected: Arc<tokio::sync::Mutex<Vec<String>>> = Arc::new(tokio::sync::Mutex::new(Vec::new()));
@@ -844,6 +830,16 @@ soroban-sdk = "{soroban_sdk_version}"
 
 [dev-dependencies]
 soroban-sdk = {{ version = "{soroban_sdk_version}", features = ["testutils"] }}
+
+[profile.release]
+opt-level = "z"
+overflow-checks = true
+debug = 0
+strip = "symbols"
+debug-assertions = false
+panic = "abort"
+codegen-units = 1
+lto = true
 "#
     )
 }
@@ -865,7 +861,7 @@ impl HelloContract {
 }
 
 async fn find_wasm_artifact(workspace: &Path) -> Option<String> {
-    let target = workspace.join("target/wasm32-unknown-unknown/release");
+    let target = workspace.join("target/wasm32v1-none/release");
     let mut entries = fs::read_dir(target).await.ok()?;
     while let Ok(Some(entry)) = entries.next_entry().await {
         let path = entry.path();
@@ -885,7 +881,7 @@ fn split_output(bytes: &[u8]) -> Vec<String> {
         .collect()
 }
 
-fn network_passphrase(network: &str) -> &'static str {
+pub(crate) fn network_passphrase(network: &str) -> &'static str {
     if network.eq_ignore_ascii_case("mainnet") {
         "Public Global Stellar Network ; September 2015"
     } else {
@@ -906,6 +902,24 @@ fn parse_contract_id(line: &str) -> Option<String> {
 
 fn shell_escape(value: &str) -> String {
     format!("'{}'", value.replace('\'', "'\"'\"'"))
+}
+
+fn stellar_cli_bin(config: &Config) -> String {
+    let p = config.soroban_cli_path.trim();
+    if p.eq_ignore_ascii_case("soroban") {
+        "stellar".to_string()
+    } else {
+        p.to_string()
+    }
+}
+
+/// soroban-sdk 28 and later refuse a plain `cargo build`, so contracts are
+/// built by the Stellar CLI, which targets `wasm32v1-none`.
+fn contract_build_script(config: &Config) -> String {
+    format!(
+        "rustup target add wasm32v1-none && {} contract build",
+        stellar_cli_bin(config)
+    )
 }
 
 fn contract_cli_command(configured_path: &str) -> String {

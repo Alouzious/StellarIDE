@@ -8,7 +8,33 @@ export default {
       title: '"no such crate" or dependency errors',
       body: `**Cause**: \`Cargo.toml\` is missing a dependency or the name is wrong.
 
-**Fix**: Open \`Cargo.toml\` and confirm \`soroban-sdk = "22.0.11"\` (or your target version) is under \`[dependencies]\`.`,
+**Fix**: Open \`Cargo.toml\` and confirm \`soroban-sdk = "30.1.0"\` (or your target version) is under \`[dependencies]\`.`,
+    },
+    {
+      id: 'overflow-checks',
+      title: '"overflow-checks is not enabled for profile release"',
+      body: `**Cause**: The Stellar CLI refuses to build a contract unless integer overflow checks are turned on. Projects created before StellarIDE moved to Soroban SDK 30 do not have this setting.
+
+**Fix**: Add this to the end of \`Cargo.toml\`:
+
+\`\`\`toml
+[profile.release]
+opt-level = "z"
+overflow-checks = true
+debug = 0
+strip = "symbols"
+debug-assertions = false
+panic = "abort"
+codegen-units = 1
+lto = true
+\`\`\``,
+    },
+    {
+      id: 'old-sdk-tests',
+      title: 'Tests fail to compile inside soroban-env-host',
+      body: `**Cause**: Projects still on \`soroban-sdk = "22.0.11"\` now pull in a newer \`ed25519-dalek\` that the old SDK does not compile against, so **Test** stops with \`the trait bound ChaCha20Rng: CryptoRng is not satisfied\`.
+
+**Fix**: Change both \`soroban-sdk\` versions in \`Cargo.toml\` to \`30.1.0\`.`,
     },
     {
       id: 'address-type',

@@ -59,10 +59,20 @@ edition = "2021"
 crate-type = ["cdylib"]
 
 [dependencies]
-soroban-sdk = "22.0.11"
+soroban-sdk = "30.1.0"
 
 [dev-dependencies]
-soroban-sdk = { version = "22.0.11", features = ["testutils"] }
+soroban-sdk = { version = "30.1.0", features = ["testutils"] }
+
+[profile.release]
+opt-level = "z"
+overflow-checks = true
+debug = 0
+strip = "symbols"
+debug-assertions = false
+panic = "abort"
+codegen-units = 1
+lto = true
 `
 
 let _logId = 0
@@ -520,7 +530,7 @@ const useIdeStore = create((set, get) => ({
       streamAbortController: controller,
     })
     clearLog()
-    appendLog('$ cargo build --target wasm32-unknown-unknown --release', 'info')
+    appendLog('$ stellar contract build', 'info')
 
     let wasmSaved = false
     try {

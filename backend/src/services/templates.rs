@@ -1,6 +1,6 @@
 use serde::Serialize;
 
-const SDK_VERSION: &str = "22.0.11";
+const SDK_VERSION: &str = "30.1.0";
 
 #[derive(Debug, Clone, Serialize)]
 pub struct TemplateFile {
@@ -52,6 +52,16 @@ soroban-sdk = "{SDK_VERSION}"
 
 [dev-dependencies]
 soroban-sdk = {{ version = "{SDK_VERSION}", features = ["testutils"] }}
+
+[profile.release]
+opt-level = "z"
+overflow-checks = true
+debug = 0
+strip = "symbols"
+debug-assertions = false
+panic = "abort"
+codegen-units = 1
+lto = true
 "#
     )
 }

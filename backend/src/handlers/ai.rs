@@ -69,7 +69,7 @@ fn default_network() -> String {
 }
 
 fn default_sdk_version() -> String {
-    "22.0.11".into()
+    "30.1.0".into()
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone)]

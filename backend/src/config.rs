@@ -59,7 +59,7 @@ impl Config {
                 .parse()
                 .unwrap_or(180),
             soroban_sdk_version: std::env::var("SOROBAN_SDK_VERSION")
-                .unwrap_or_else(|_| "22.0.5".into()),
+                .unwrap_or_else(|_| "30.1.0".into()),
             soroban_network: std::env::var("SOROBAN_NETWORK").unwrap_or_else(|_| "testnet".into()),
             soroban_rpc_url: std::env::var("SOROBAN_RPC_URL")
                 .unwrap_or_else(|_| "https://soroban-testnet.stellar.org".into()),

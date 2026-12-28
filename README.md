@@ -189,7 +189,7 @@ npm run dev
 # Frontend runs on http://localhost:5173
 ```
 
-> **Note:** When running locally, set `SOROBAN_EXECUTION_MODE=local` in `backend/.env` and install the `stellar` CLI plus `rustup target add wasm32-unknown-unknown`.
+> **Note:** When running locally, set `SOROBAN_EXECUTION_MODE=local` in `backend/.env` and install the `stellar` CLI (v30 or newer) plus `rustup target add wasm32v1-none`.
 
 ---
 
@@ -263,7 +263,7 @@ Two doc sections built into the app:
 
 ### Compile and test
 
-- Compiles Soroban contracts to WASM (`wasm32-unknown-unknown`)
+- Compiles Soroban contracts to WASM with `stellar contract build` (`wasm32v1-none`)
 - WASM artifact saved to the project (no recompile needed for deploy)
 - `cargo test` with full output streamed to the terminal
 

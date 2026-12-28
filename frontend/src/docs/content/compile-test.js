@@ -9,7 +9,7 @@ export default {
       body: `Click **Compile** in the IDE toolbar. StellarIDE:
 
 1. Writes your project files to a temporary Cargo workspace
-2. Runs \`cargo build --target wasm32-unknown-unknown --release\`
+2. Runs \`stellar contract build\` (Stellar CLI v30+, target \`wasm32v1-none\`)
 3. Streams stdout/stderr to the terminal via SSE
 4. Saves the resulting \`.wasm\` file to your project on success
 

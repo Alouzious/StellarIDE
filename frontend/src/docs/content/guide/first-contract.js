@@ -27,7 +27,7 @@ export default {
     {
       id: 'step-4',
       title: '4. Click Compile',
-      body: `Click **Compile** in the IDE toolbar. The terminal shows \`cargo build\` output.
+      body: `Click **Compile** in the IDE toolbar. The terminal shows \`stellar contract build\` output.
 
 When you see a success message and a \`.wasm\` file in the file tree, compilation worked.`,
     },
