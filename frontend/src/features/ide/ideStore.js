@@ -595,6 +595,7 @@ const useIdeStore = create((set, get) => ({
       useExternalWallet = false,
       files,
       signTransaction,
+      constructorArgs,
     } = options
     const { appendLog, clearLog } = get()
 
@@ -604,6 +605,9 @@ const useIdeStore = create((set, get) => ({
       appendLog('$ stellar contract deploy', 'info')
       appendLog(`   Network: ${network}`, 'info')
       appendLog(`   Wallet: ${walletAddress?.slice(0, 8)}...`, 'info')
+      for (const arg of constructorArgs?.cliArgs || []) {
+        appendLog(`   Constructor: ${arg.name} = ${arg.value}`, 'info')
+      }
       try {
         const wasmFile = (files || get().files).find(
           (f) => f.file_path?.endsWith('.wasm') || f.language === 'wasm'
@@ -621,6 +625,7 @@ const useIdeStore = create((set, get) => ({
           network,
           signTransaction,
           onStatus: (msg) => appendLog(`   ${msg}`, 'info'),
+          constructorArgs: constructorArgs?.scVals || [],
         })
 
         set({ deployStatus: 'success' })
@@ -645,10 +650,11 @@ const useIdeStore = create((set, get) => ({
       walletAddress,
       network,
       secretKey,
+      constructorArgs: constructorArgs?.cliArgs || [],
     })
   },
 
-  runDeployStream: async (projectId, { walletAddress, network, secretKey } = {}) => {
+  runDeployStream: async (projectId, { walletAddress, network, secretKey, constructorArgs = [] } = {}) => {
     const { clearLog, appendLog, stopStream, appendStreamLine } = get()
     stopStream()
     const controller = new AbortController()
@@ -670,6 +676,7 @@ const useIdeStore = create((set, get) => ({
           wallet_address: walletAddress,
           network,
           secret_key: secretKey,
+          constructor_args: constructorArgs,
         },
         onLine: (line) => {
           if (line.startsWith('   Contract ID:')) {

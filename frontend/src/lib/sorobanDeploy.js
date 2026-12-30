@@ -84,6 +84,7 @@ export async function deployContractWithWallet({
   network,
   signTransaction,
   onStatus,
+  constructorArgs = [],
 }) {
   const networkPassphrase = getNetworkPassphrase(network)
   const server = new rpc.Server(RPC_URLS[network] || RPC_URLS.testnet)
@@ -124,6 +125,7 @@ export async function deployContractWithWallet({
         address: new Address(publicKey),
         wasmHash,
         salt: uploadResult.hash,
+        constructorArgs,
       })
     )
     .setTimeout(180)

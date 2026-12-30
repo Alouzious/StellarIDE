@@ -112,7 +112,7 @@ impl HelloContract {
 
 fn token_lib() -> &'static str {
     r##"#![no_std]
-use soroban_sdk::{contract, contractimpl, contracttype, Address, Env, Symbol};
+use soroban_sdk::{contract, contractimpl, contracttype, Address, Env};
 
 /// SEP-41 style fungible token with mint, burn, transfer, and allowance.
 #[contract]
@@ -128,9 +128,8 @@ pub enum DataKey {
 
 #[contractimpl]
 impl TokenContract {
-    /// Set the admin address. Admin must authorize.
-    pub fn initialize(env: Env, admin: Address) {
-        admin.require_auth();
+    /// Set the admin address. Runs once, when the contract is deployed.
+    pub fn __constructor(env: Env, admin: Address) {
         env.storage().instance().set(&DataKey::Admin, &admin);
     }
 
@@ -195,7 +194,7 @@ impl TokenContract {
         let allowed: i128 = env
             .storage()
             .instance()
-            .get(&DataKey::Allowance(from.clone(), spender))
+            .get(&DataKey::Allowance(from.clone(), spender.clone()))
             .unwrap_or(0);
         if allowed < amount {
             panic!("insufficient allowance");
@@ -237,12 +236,54 @@ impl TokenContract {
             .set(&DataKey::Balance(to.clone()), &(to_bal + amount));
     }
 }
+
+#[cfg(test)]
+mod test {
+    use super::*;
+    use soroban_sdk::{testutils::Address as _, IntoVal, Symbol};
+
+    #[test]
+    fn admin_set_at_deploy_can_mint() {
+        let env = Env::default();
+        env.mock_all_auths();
+        let admin = Address::generate(&env);
+        let user = Address::generate(&env);
+        let id = env.register(TokenContract, (&admin,));
+        let client = TokenContractClient::new(&env, &id);
+
+        client.mint(&admin, &user, &100);
+        assert_eq!(client.balance(&user), 100);
+    }
+
+    #[test]
+    fn constructor_cannot_be_called_again() {
+        let env = Env::default();
+        // Every signature is accepted here, so the checks below do not depend on one.
+        env.mock_all_auths();
+        let admin = Address::generate(&env);
+        let stranger = Address::generate(&env);
+        let id = env.register(TokenContract, (&admin,));
+        let client = TokenContractClient::new(&env, &id);
+
+        let again = env.try_invoke_contract::<(), soroban_sdk::Error>(
+            &id,
+            &Symbol::new(&env, "__constructor"),
+            (stranger.clone(),).into_val(&env),
+        );
+        assert!(again.is_err());
+
+        // The stranger did not become the admin, and the admin is unchanged.
+        assert!(client.try_mint(&stranger, &stranger, &100).is_err());
+        client.mint(&admin, &stranger, &100);
+        assert_eq!(client.balance(&stranger), 100);
+    }
+}
 "##
 }
 
 fn nft_lib() -> &'static str {
     r##"#![no_std]
-use soroban_sdk::{contract, contractimpl, contracttype, Address, Env, String, Symbol};
+use soroban_sdk::{contract, contractimpl, contracttype, Address, Env, String};
 
 /// Non-fungible token with mint, transfer, owner lookup, and metadata URI.
 #[contract]
@@ -259,9 +300,8 @@ pub enum DataKey {
 
 #[contractimpl]
 impl NftContract {
-    /// Set admin who can mint new tokens.
-    pub fn initialize(env: Env, admin: Address) {
-        admin.require_auth();
+    /// Set the admin who can mint new tokens. Runs once, when the contract is deployed.
+    pub fn __constructor(env: Env, admin: Address) {
         env.storage().instance().set(&DataKey::Admin, &admin);
         env.storage().instance().set(&DataKey::NextId, &1u32);
     }
@@ -304,6 +344,52 @@ impl NftContract {
         }
     }
 }
+
+#[cfg(test)]
+mod test {
+    use super::*;
+    use soroban_sdk::{testutils::Address as _, IntoVal, Symbol};
+
+    #[test]
+    fn admin_set_at_deploy_can_mint() {
+        let env = Env::default();
+        env.mock_all_auths();
+        let admin = Address::generate(&env);
+        let owner = Address::generate(&env);
+        let id = env.register(NftContract, (&admin,));
+        let client = NftContractClient::new(&env, &id);
+
+        let token_id = client.mint(&admin, &owner, &String::from_str(&env, "ipfs://example"));
+        assert_eq!(token_id, 1);
+        assert_eq!(client.owner_of(&token_id), owner);
+    }
+
+    #[test]
+    fn constructor_cannot_be_called_again() {
+        let env = Env::default();
+        // Every signature is accepted here, so the checks below do not depend on one.
+        env.mock_all_auths();
+        let admin = Address::generate(&env);
+        let owner = Address::generate(&env);
+        let stranger = Address::generate(&env);
+        let id = env.register(NftContract, (&admin,));
+        let client = NftContractClient::new(&env, &id);
+        let uri = String::from_str(&env, "ipfs://example");
+        client.mint(&admin, &owner, &uri);
+
+        let again = env.try_invoke_contract::<(), soroban_sdk::Error>(
+            &id,
+            &Symbol::new(&env, "__constructor"),
+            (stranger.clone(),).into_val(&env),
+        );
+        assert!(again.is_err());
+
+        // The stranger did not become the admin, and the id counter did not restart.
+        assert!(client.try_mint(&stranger, &stranger, &uri).is_err());
+        assert_eq!(client.mint(&admin, &owner, &uri), 2);
+        assert_eq!(client.owner_of(&1), owner);
+    }
+}
 "##
 }
 
@@ -329,9 +415,8 @@ pub enum DataKey {
 
 #[contractimpl]
 impl VotingContract {
-    /// Set contract admin.
-    pub fn initialize(env: Env, admin: Address) {
-        admin.require_auth();
+    /// Set the contract admin. Runs once, when the contract is deployed.
+    pub fn __constructor(env: Env, admin: Address) {
         env.storage().instance().set(&DataKey::Admin, &admin);
         env.storage().instance().set(&DataKey::NextProposal, &1u32);
     }
@@ -387,6 +472,53 @@ impl VotingContract {
         }
     }
 }
+
+#[cfg(test)]
+mod test {
+    use super::*;
+    use soroban_sdk::{testutils::Address as _, IntoVal};
+
+    #[test]
+    fn admin_set_at_deploy_can_create_a_proposal() {
+        let env = Env::default();
+        env.mock_all_auths();
+        let admin = Address::generate(&env);
+        let voter = Address::generate(&env);
+        let id = env.register(VotingContract, (&admin,));
+        let client = VotingContractClient::new(&env, &id);
+
+        let proposal = client.create_proposal(&admin, &Symbol::new(&env, "upgrade"));
+        client.vote(&voter, &proposal, &true);
+        assert_eq!(client.get_results(&proposal), (1, 0));
+    }
+
+    #[test]
+    fn constructor_cannot_be_called_again() {
+        let env = Env::default();
+        // Every signature is accepted here, so the checks below do not depend on one.
+        env.mock_all_auths();
+        let admin = Address::generate(&env);
+        let voter = Address::generate(&env);
+        let stranger = Address::generate(&env);
+        let id = env.register(VotingContract, (&admin,));
+        let client = VotingContractClient::new(&env, &id);
+        let title = Symbol::new(&env, "upgrade");
+        let proposal = client.create_proposal(&admin, &title);
+        client.vote(&voter, &proposal, &true);
+
+        let again = env.try_invoke_contract::<(), soroban_sdk::Error>(
+            &id,
+            &Symbol::new(&env, "__constructor"),
+            (stranger.clone(),).into_val(&env),
+        );
+        assert!(again.is_err());
+
+        // The stranger did not become the admin, and the proposal counter did not restart.
+        assert!(client.try_create_proposal(&stranger, &title).is_err());
+        assert_eq!(client.create_proposal(&admin, &title), 2);
+        assert_eq!(client.get_results(&proposal), (1, 0));
+    }
+}
 "##
 }
 
@@ -409,9 +541,8 @@ pub enum DataKey {
 
 #[contractimpl]
 impl EscrowContract {
-    /// Initialize escrow parties and amount. Depositor must authorize.
-    pub fn initialize(env: Env, depositor: Address, recipient: Address, amount: i128) {
-        depositor.require_auth();
+    /// Set the escrow parties and amount. Runs once, when the contract is deployed.
+    pub fn __constructor(env: Env, depositor: Address, recipient: Address, amount: i128) {
         if amount <= 0 {
             panic!("amount must be positive");
         }
@@ -424,15 +555,13 @@ impl EscrowContract {
     /// Record a deposit (logical; integrate token transfer in production).
     pub fn deposit(env: Env, depositor: Address) {
         depositor.require_auth();
-        let stored: Address = env.storage().instance().get(&DataKey::Depositor).expect("not initialized");
-        if stored != depositor {
-            panic!("not depositor");
-        }
+        Self::require_depositor(&env, &depositor);
     }
 
     /// Release escrow to recipient. Depositor must authorize.
     pub fn release(env: Env, depositor: Address) {
         depositor.require_auth();
+        Self::require_depositor(&env, &depositor);
         if env.storage().instance().get(&DataKey::Released).unwrap_or(false) {
             panic!("already released");
         }
@@ -442,6 +571,7 @@ impl EscrowContract {
     /// Refund escrow to depositor. Depositor must authorize.
     pub fn refund(env: Env, depositor: Address) {
         depositor.require_auth();
+        Self::require_depositor(&env, &depositor);
         if env.storage().instance().get(&DataKey::Released).unwrap_or(false) {
             panic!("already released");
         }
@@ -451,6 +581,72 @@ impl EscrowContract {
     /// Return escrow amount.
     pub fn get_balance(env: Env) -> i128 {
         env.storage().instance().get(&DataKey::Amount).unwrap_or(0)
+    }
+
+    fn require_depositor(env: &Env, depositor: &Address) {
+        let stored: Address = env.storage().instance().get(&DataKey::Depositor).expect("not initialized");
+        if stored != *depositor {
+            panic!("not depositor");
+        }
+    }
+}
+
+#[cfg(test)]
+mod test {
+    use super::*;
+    use soroban_sdk::{testutils::Address as _, IntoVal, Symbol};
+
+    fn setup<'a>(env: &Env) -> (Address, EscrowContractClient<'a>, Address, Address) {
+        // Every signature is accepted here, so the checks below do not depend on one.
+        env.mock_all_auths();
+        let depositor = Address::generate(env);
+        let recipient = Address::generate(env);
+        let id = env.register(EscrowContract, (&depositor, &recipient, 100_i128));
+        (id.clone(), EscrowContractClient::new(env, &id), depositor, recipient)
+    }
+
+    #[test]
+    fn depositor_can_release() {
+        let env = Env::default();
+        let (_id, client, depositor, _recipient) = setup(&env);
+
+        assert_eq!(client.get_balance(), 100);
+        client.deposit(&depositor);
+        client.release(&depositor);
+        assert!(client.try_refund(&depositor).is_err());
+    }
+
+    #[test]
+    fn only_the_depositor_can_release_or_refund() {
+        let env = Env::default();
+        let (_id, client, depositor, recipient) = setup(&env);
+        let stranger = Address::generate(&env);
+
+        assert!(client.try_release(&stranger).is_err());
+        assert!(client.try_refund(&stranger).is_err());
+        assert!(client.try_release(&recipient).is_err());
+
+        // The escrow is still open, so the depositor can refund.
+        client.refund(&depositor);
+    }
+
+    #[test]
+    fn constructor_cannot_be_called_again() {
+        let env = Env::default();
+        let (id, client, depositor, _recipient) = setup(&env);
+        let stranger = Address::generate(&env);
+
+        let again = env.try_invoke_contract::<(), soroban_sdk::Error>(
+            &id,
+            &Symbol::new(&env, "__constructor"),
+            (stranger.clone(), stranger.clone(), 1_i128).into_val(&env),
+        );
+        assert!(again.is_err());
+
+        // The parties and the amount are unchanged.
+        assert_eq!(client.get_balance(), 100);
+        assert!(client.try_deposit(&stranger).is_err());
+        client.deposit(&depositor);
     }
 }
 "##
@@ -479,16 +675,15 @@ pub enum DataKey {
 
 #[contractimpl]
 impl MultisigContract {
-    /// Initialize signers and approval threshold.
-    pub fn initialize(env: Env, admin: Address, signers: Vec<Address>, threshold: u32) {
-        admin.require_auth();
-        if threshold == 0 || threshold as usize > signers.len() {
+    /// Set the signers and the approval threshold. Runs once, when the contract is deployed.
+    pub fn __constructor(env: Env, signers: Vec<Address>, threshold: u32) {
+        if threshold == 0 || threshold > signers.len() {
             panic!("invalid threshold");
         }
         env.storage().instance().set(&DataKey::Threshold, &threshold);
-        env.storage().instance().set(&DataKey::SignerCount, &(signers.len() as u32));
+        env.storage().instance().set(&DataKey::SignerCount, &signers.len());
         for (i, signer) in signers.iter().enumerate() {
-            env.storage().instance().set(&DataKey::Signer(i as u32), signer);
+            env.storage().instance().set(&DataKey::Signer(i as u32), &signer);
         }
         env.storage().instance().set(&DataKey::NextProposal, &1u32);
     }
@@ -546,6 +741,55 @@ impl MultisigContract {
             }
         }
         panic!("not signer");
+    }
+}
+
+#[cfg(test)]
+mod test {
+    use super::*;
+    use soroban_sdk::{testutils::Address as _, vec, IntoVal};
+
+    fn setup<'a>(env: &Env) -> (Address, MultisigContractClient<'a>, Address, Address, Address) {
+        // Every signature is accepted here, so the checks below do not depend on one.
+        env.mock_all_auths();
+        let a = Address::generate(env);
+        let b = Address::generate(env);
+        let c = Address::generate(env);
+        let signers = vec![env, a.clone(), b.clone(), c.clone()];
+        let id = env.register(MultisigContract, (signers, 2_u32));
+        (id.clone(), MultisigContractClient::new(env, &id), a, b, c)
+    }
+
+    #[test]
+    fn two_of_three_signers_can_execute() {
+        let env = Env::default();
+        let (_id, client, a, b, _c) = setup(&env);
+
+        let proposal = client.propose(&a, &Symbol::new(&env, "pay"));
+        client.approve(&a, &proposal);
+        assert!(client.try_execute(&a, &proposal).is_err());
+        client.approve(&b, &proposal);
+        client.execute(&b, &proposal);
+        assert_eq!(client.get_approvals(&proposal), 2);
+    }
+
+    #[test]
+    fn constructor_cannot_be_called_again() {
+        let env = Env::default();
+        let (id, client, a, _b, _c) = setup(&env);
+        let stranger = Address::generate(&env);
+        let action = Symbol::new(&env, "pay");
+
+        let again = env.try_invoke_contract::<(), soroban_sdk::Error>(
+            &id,
+            &Symbol::new(&env, "__constructor"),
+            (vec![&env, stranger.clone()], 1_u32).into_val(&env),
+        );
+        assert!(again.is_err());
+
+        // The stranger did not become a signer, and the signers are unchanged.
+        assert!(client.try_propose(&stranger, &action).is_err());
+        assert_eq!(client.propose(&a, &action), 1);
     }
 }
 "##
@@ -677,4 +921,64 @@ pub fn list_templates() -> Vec<ContractTemplate> {
 
 pub fn get_template(id: &str) -> Option<ContractTemplate> {
     all_templates_data().into_iter().find(|t| t.id == id)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{get_template, list_templates};
+
+    fn lib_source(id: &str) -> String {
+        get_template(id)
+            .unwrap_or_else(|| panic!("no template {id}"))
+            .files
+            .into_iter()
+            .find(|file| file.path == "src/lib.rs")
+            .unwrap_or_else(|| panic!("{id} has no src/lib.rs"))
+            .content
+    }
+
+    /// A public `initialize` can be called again by anyone after deployment.
+    /// Setup belongs in `__constructor`, which only runs when the contract is deployed.
+    #[test]
+    fn no_template_has_an_initialize_function() {
+        for template in list_templates() {
+            for file in &template.files {
+                assert!(
+                    !file.content.contains("fn initialize("),
+                    "{} defines initialize in {}",
+                    template.id,
+                    file.path
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn templates_with_an_owner_set_it_in_a_constructor() {
+        for id in ["token", "nft", "voting", "escrow", "multisig"] {
+            let lib = lib_source(id);
+            assert!(lib.contains("pub fn __constructor(env: Env, "), "{id} has no constructor");
+            assert!(
+                lib.contains("fn constructor_cannot_be_called_again()"),
+                "{id} does not test a second constructor call"
+            );
+        }
+    }
+
+    #[test]
+    fn escrow_release_and_refund_check_the_stored_depositor() {
+        let lib = lib_source("escrow");
+        for function in ["deposit", "release", "refund"] {
+            let start = lib
+                .find(&format!("pub fn {function}(env: Env, depositor: Address)"))
+                .unwrap_or_else(|| panic!("escrow has no {function}"));
+            let body = &lib[start..];
+            let body = &body[..body.find("\n    }").expect("end of function")];
+            assert!(
+                body.contains("depositor.require_auth();")
+                    && body.contains("Self::require_depositor(&env, &depositor);"),
+                "{function} does not check the depositor"
+            );
+        }
+    }
 }

@@ -236,6 +236,8 @@ Create a new project from 8 ready-to-compile Soroban templates:
 
 Pick a template from the dashboard **New Project** modal. Files are seeded automatically.
 
+Token, NFT, Voting, Escrow and Multisig set their admin or parties in a `__constructor`, which runs once when the contract is deployed. The Deploy panel reads the constructor's parameters from the compiled WASM and asks for the values.
+
 ### IDE
 
 - Monaco Editor with Rust syntax highlighting
