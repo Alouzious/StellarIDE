@@ -7,9 +7,13 @@ import {
   rpc,
 } from '@stellar/stellar-sdk'
 
+// SDF does not run a public Mainnet RPC, so the address comes from a setting.
+// See https://developers.stellar.org/docs/data/apis/rpc/providers
+const DEFAULT_MAINNET_RPC_URL = 'https://mainnet.sorobanrpc.com'
+
 export const RPC_URLS = {
   testnet: 'https://soroban-testnet.stellar.org',
-  mainnet: 'https://soroban.stellar.org',
+  mainnet: import.meta.env.VITE_MAINNET_RPC_URL?.trim() || DEFAULT_MAINNET_RPC_URL,
 }
 
 export function getNetworkPassphrase(network) {
@@ -19,11 +23,6 @@ export function getNetworkPassphrase(network) {
 export function getExplorerContractUrl(contractId, network) {
   const segment = network === 'mainnet' ? 'public' : 'testnet'
   return `https://stellar.expert/explorer/${segment}/contract/${contractId}`
-}
-
-export function getStellarLabContractUrl(contractId, network) {
-  const labNet = network === 'mainnet' ? 'public' : 'testnet'
-  return `https://lab.stellar.org/contract/${contractId}?network=${labNet}`
 }
 
 function isUserRejection(err) {

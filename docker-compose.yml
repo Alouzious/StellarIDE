@@ -49,6 +49,7 @@ services:
       SOROBAN_SDK_VERSION: ${SOROBAN_SDK_VERSION:-22.0.5}
       SOROBAN_NETWORK: ${SOROBAN_NETWORK:-testnet}
       SOROBAN_RPC_URL: ${SOROBAN_RPC_URL:-https://soroban-testnet.stellar.org}
+      SOROBAN_MAINNET_RPC_URL: ${SOROBAN_MAINNET_RPC_URL:-https://mainnet.sorobanrpc.com}
       SOROBAN_CLI_PATH: ${SOROBAN_CLI_PATH:-soroban}
       SOROBAN_DEPLOY_SECRET_KEY: ${SOROBAN_DEPLOY_SECRET_KEY:-}
       SOROBAN_AUDIT_COMMAND: ${SOROBAN_AUDIT_COMMAND:-cargo scout-audit}
@@ -75,6 +76,7 @@ services:
         VITE_APP_NAME: StellarIDE
         VITE_STELLAR_NETWORK: ${VITE_STELLAR_NETWORK:-TESTNET}
         VITE_WALLET_PROVIDER: ${VITE_WALLET_PROVIDER:-freighter}
+        VITE_MAINNET_RPC_URL: ${VITE_MAINNET_RPC_URL:-https://mainnet.sorobanrpc.com}
     restart: unless-stopped
     ports:
       - "3000:80"

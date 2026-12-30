@@ -20,7 +20,7 @@ import useCollabStore from '../features/collab/collabStore'
 import useWalletStore from '../features/wallet/walletStore'
 import { ProjectCollabProvider } from '../features/collab/collabProvider'
 import { getWalletKit } from '../lib/walletKit'
-import { getExplorerContractUrl, getStellarLabContractUrl } from '../lib/sorobanDeploy'
+import { getExplorerContractUrl } from '../lib/sorobanDeploy'
 import Button from '../components/ui/Button'
 import BottomPanel from '../components/BottomPanel'
 import FileTabBar from '../components/FileTabBar'
@@ -781,15 +781,6 @@ function DeployPanel({ onClose, projectId }) {
                 Stellar Expert
                 <ExternalLink className="w-3 h-3" />
               </a>
-              <a
-                href={getStellarLabContractUrl(lastDeployContractId, network)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 text-xs text-stellar-accent hover:underline"
-              >
-                Stellar Lab
-                <ExternalLink className="w-3 h-3" />
-              </a>
             </div>
           </div>
         )}
@@ -872,15 +863,6 @@ function DeployPanel({ onClose, projectId }) {
                     className="inline-flex items-center gap-1 text-xs text-stellar-accent hover:underline"
                   >
                     Stellar Expert
-                    <ExternalLink className="w-3 h-3" />
-                  </a>
-                  <a
-                    href={verifyResult.stellar_lab_url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-xs text-stellar-accent hover:underline"
-                  >
-                    Stellar Lab
                     <ExternalLink className="w-3 h-3" />
                   </a>
                 </div>

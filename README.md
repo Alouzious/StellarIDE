@@ -273,10 +273,10 @@ Two doc sections built into the app:
 - Browser-generated keypair option (secret stays in your tab)
 - One-click Testnet funding via Friendbot
 - Deploys using saved WASM
-- Returns Contract ID with links to Stellar Expert and Stellar Lab
+- Returns Contract ID with a link to Stellar Expert
 - **Mainnet deploy wizard**: Connect → Review → Deploy flow, pre-deploy checklist, confirmation modal (type DEPLOY)
 - **Verify on Stellar Expert**: compares local WASM SHA256 with on-chain bytecode via `stellar contract fetch`
-- Links to Stellar Expert and Stellar Lab; GitHub-linked projects get guidance for full source validation via soroban-build-workflow
+- Links to Stellar Expert; GitHub-linked projects get guidance for full source validation via soroban-build-workflow
 
 ### Audit
 

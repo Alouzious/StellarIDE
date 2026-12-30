@@ -885,7 +885,7 @@ fn split_output(bytes: &[u8]) -> Vec<String> {
         .collect()
 }
 
-fn network_passphrase(network: &str) -> &'static str {
+pub(crate) fn network_passphrase(network: &str) -> &'static str {
     if network.eq_ignore_ascii_case("mainnet") {
         "Public Global Stellar Network ; September 2015"
     } else {

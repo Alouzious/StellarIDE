@@ -10,6 +10,7 @@ use uuid::Uuid;
 use crate::{
     config::Config,
     models::{project::Project, project_file::ProjectFile},
+    services::soroban,
 };
 
 const MIN_CONTRACT_ID_LENGTH: usize = 20;
@@ -23,7 +24,6 @@ pub struct ContractVerificationResult {
     pub network: String,
     pub wasm_file: String,
     pub stellar_expert_url: String,
-    pub stellar_lab_url: String,
     pub source_file_count: usize,
     pub github_linked: bool,
     pub github_repo: Option<String>,
@@ -55,10 +55,6 @@ pub async fn verify_contract(
     let segment = if network == "mainnet" { "public" } else { "testnet" };
     let stellar_expert_url = format!(
         "https://stellar.expert/explorer/{segment}/contract/{contract_id}"
-    );
-    let stellar_lab_url = format!(
-        "https://lab.stellar.org/contract/{contract_id}?network={}",
-        if network == "mainnet" { "public" } else { "testnet" }
     );
 
     let github_repo = project
@@ -95,7 +91,6 @@ pub async fn verify_contract(
         network,
         wasm_file: wasm_path,
         stellar_expert_url,
-        stellar_lab_url,
         github_linked: github_repo.is_some(),
         github_repo,
         github_workflow_url: "https://github.com/stellar-expert/soroban-build-workflow".into(),
@@ -153,6 +148,8 @@ async fn fetch_chain_wasm(
             network,
             "--rpc-url",
             &rpc_url,
+            "--network-passphrase",
+            soroban::network_passphrase(network),
             "--out-file",
             tmp.to_str().context("invalid temp path")?,
         ])
@@ -181,7 +178,7 @@ async fn fetch_chain_wasm(
 
 fn rpc_url_for_network(network: &str, config: &Config) -> String {
     if network == "mainnet" {
-        "https://soroban.stellar.org".into()
+        config.soroban_mainnet_rpc_url.clone()
     } else {
         config.soroban_rpc_url.clone()
     }
@@ -190,6 +187,48 @@ fn rpc_url_for_network(network: &str, config: &Config) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn test_config() -> Config {
+        Config {
+            database_url: String::new(),
+            jwt_secret: String::new(),
+            jwt_expiry_hours: 24,
+            port: 8080,
+            github_client_id: None,
+            github_client_secret: None,
+            google_client_id: None,
+            google_client_secret: None,
+            frontend_url: String::new(),
+            groq_api_key: None,
+            groq_model: String::new(),
+            soroban_execution_mode: "local".into(),
+            soroban_docker_image: String::new(),
+            soroban_timeout_seconds: 180,
+            soroban_sdk_version: String::new(),
+            soroban_network: "testnet".into(),
+            soroban_rpc_url: "https://testnet.example.com".into(),
+            soroban_mainnet_rpc_url: "https://mainnet.example.com".into(),
+            soroban_cli_path: "stellar".into(),
+            soroban_deploy_secret_key: None,
+            soroban_audit_command: None,
+        }
+    }
+
+    #[test]
+    fn mainnet_uses_the_mainnet_rpc_setting() {
+        assert_eq!(
+            rpc_url_for_network("mainnet", &test_config()),
+            "https://mainnet.example.com"
+        );
+    }
+
+    #[test]
+    fn testnet_uses_the_testnet_rpc_setting() {
+        assert_eq!(
+            rpc_url_for_network("testnet", &test_config()),
+            "https://testnet.example.com"
+        );
+    }
 
     #[test]
     fn sha256_is_stable() {
