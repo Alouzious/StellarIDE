@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { Zap, ArrowRight, Star } from 'lucide-react'
+import { Zap, ArrowRight } from 'lucide-react'
 import Button from '../../components/ui/Button'
 
 const CODE_SNIPPET = `#![no_std]
@@ -66,25 +66,6 @@ export default function HeroSection() {
               </a>
             </div>
 
-            <div className="flex items-center gap-6 text-sm text-stellar-muted">
-              <div className="flex items-center gap-2">
-                <div className="flex -space-x-2">
-                  {['A', 'B', 'C', 'D'].map((l) => (
-                    <div key={l} className="w-7 h-7 rounded-full bg-stellar-accent/20 border-2 border-stellar-bg flex items-center justify-center text-xs text-stellar-accent font-bold">
-                      {l}
-                    </div>
-                  ))}
-                </div>
-                <span>500+ developers building</span>
-              </div>
-              <div className="h-4 w-px bg-stellar-border" />
-              <div className="flex items-center gap-1">
-                {[1, 2, 3, 4, 5].map((i) => (
-                  <Star key={i} className="w-3.5 h-3.5 fill-yellow-400 text-yellow-400" />
-                ))}
-                <span>4.9/5 rating</span>
-              </div>
-            </div>
           </div>
 
           {/* Right: code preview */}
@@ -243,23 +224,6 @@ export default function HeroSection() {
 //             {/* Social proof */}
 //             <div className="flex items-center gap-6 text-sm text-stellar-muted">
 //               <div className="flex items-center gap-2">
-//                 <div className="flex -space-x-2">
-//                   {['A', 'B', 'C', 'D'].map((l) => (
-//                     <div key={l} className="w-7 h-7 rounded-full bg-stellar-accent/20 border-2 border-stellar-bg flex items-center justify-center text-xs text-stellar-accent font-bold">
-//                       {l}
-//                     </div>
-//                   ))}
-//                 </div>
-//                 <span>500+ developers building</span>
-//               </div>
-//               <div className="h-4 w-px bg-stellar-border" />
-//               <div className="flex items-center gap-1">
-//                 {[1, 2, 3, 4, 5].map((i) => (
-//                   <Star key={i} className="w-3.5 h-3.5 fill-yellow-400 text-yellow-400" />
-//                 ))}
-//                 <span>4.9/5 rating</span>
-//               </div>
-//             </div>
 //           </div>
 
 //           {/* Right: code preview */}
@@ -418,23 +382,6 @@ export default function HeroSection() {
 //             {/* Social proof */}
 //             <div className="flex items-center gap-6 text-sm text-stellar-muted">
 //               <div className="flex items-center gap-2">
-//                 <div className="flex -space-x-2">
-//                   {['A', 'B', 'C', 'D'].map((l) => (
-//                     <div key={l} className="w-7 h-7 rounded-full bg-stellar-accent/20 border-2 border-stellar-bg flex items-center justify-center text-xs text-stellar-accent font-bold">
-//                       {l}
-//                     </div>
-//                   ))}
-//                 </div>
-//                 <span>500+ developers building</span>
-//               </div>
-//               <div className="h-4 w-px bg-stellar-border" />
-//               <div className="flex items-center gap-1">
-//                 {[1, 2, 3, 4, 5].map((i) => (
-//                   <Star key={i} className="w-3.5 h-3.5 fill-yellow-400 text-yellow-400" />
-//                 ))}
-//                 <span>4.9/5 rating</span>
-//               </div>
-//             </div>
 //           </div>
 
 //           {/* Right: code preview */}
