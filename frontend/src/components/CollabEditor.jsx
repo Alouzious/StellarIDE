@@ -4,6 +4,17 @@ import { MonacoBinding } from 'y-monaco'
 import { createCollabSession } from '../features/collab/collabProvider'
 import { getWsBaseUrl } from '../services/api'
 
+const attachBinding = (bindingRef, editor, session, isReadOnly, editorOptions) => {
+  bindingRef.current?.destroy()
+  editor.updateOptions({ readOnly: isReadOnly, ...editorOptions })
+  bindingRef.current = new MonacoBinding(
+    session.ytext,
+    editor.getModel(),
+    new Set([editor]),
+    session.awareness
+  )
+}
+
 export default function CollabEditor({
   projectId,
   filePath,
@@ -65,7 +76,7 @@ export default function CollabEditor({
     sessionRef.current = session
 
     if (editorRef.current) {
-      attachBinding(editorRef.current, session, readOnly)
+      attachBinding(bindingRef, editorRef.current, session, readOnly, editorOptions)
     }
 
     const textObserver = () => {
@@ -130,23 +141,12 @@ export default function CollabEditor({
     editor.revealLineInCenter(start)
   }, [editorHighlight, filePath])
 
-  const attachBinding = (editor, session, isReadOnly) => {
-    bindingRef.current?.destroy()
-    editor.updateOptions({ readOnly: isReadOnly, ...editorOptions })
-    bindingRef.current = new MonacoBinding(
-      session.ytext,
-      editor.getModel(),
-      new Set([editor]),
-      session.awareness
-    )
-  }
-
   const handleMount = (editor, monaco) => {
     editorRef.current = editor
     monacoRef.current = monaco
     onEditorReady?.(editor, monaco)
     if (sessionRef.current) {
-      attachBinding(editor, sessionRef.current, readOnly)
+      attachBinding(bindingRef, editor, sessionRef.current, readOnly, editorOptions)
     }
   }
 

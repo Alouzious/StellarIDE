@@ -838,7 +838,7 @@ const useIdeStore = create((set, get) => ({
   },
 
   applyAiFix: async (projectId) => {
-    const { aiFixProposal, saveFileContent, setActiveFile } = get()
+    const { aiFixProposal, saveFileContent } = get()
     if (!projectId || !aiFixProposal?.fixes?.length) return { success: false }
     const selected = aiFixProposal.fixes.filter((f) => f.selected !== false)
     if (!selected.length) return { success: false, reason: 'no_selection' }
@@ -979,7 +979,7 @@ const useIdeStore = create((set, get) => ({
     })
   },
 
-  replaceInFiles: async (projectId, { query, replace, caseSensitive, wholeWord, useRegex, matches }) => {
+  replaceInFiles: async (projectId, { replace, matches }) => {
     const { files, saveFileContent, openTab, activeTabId } = get()
     const byFile = {}
     matches.forEach((m) => {

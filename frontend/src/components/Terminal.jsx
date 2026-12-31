@@ -25,7 +25,6 @@ export default function Terminal({
   projectName,
   readOnly = false,
   shareEnabled = false,
-  onShareChange,
   onStatusChange,
   reconnectKey = 0,
 }) {

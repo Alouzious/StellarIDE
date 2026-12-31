@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import { FileCode, X } from 'lucide-react'
 
 function fileIcon(path) {

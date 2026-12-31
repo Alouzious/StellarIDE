@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import api, { getApiBaseUrl } from '../../services/api'
 
-const useGitHubStore = create((set, get) => ({
+const useGitHubStore = create((set) => ({
   status: null,
   repos: [],
   loading: false,

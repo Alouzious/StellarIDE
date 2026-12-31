@@ -219,7 +219,6 @@ function DeployPanel({ onClose, projectId }) {
   } = useIdeStore()
   const {
     connectedAddress,
-    connectedWalletId,
     network,
     walletBalance: connectedBalance,
     isConnecting,
@@ -1024,9 +1023,9 @@ export default function IdePage() {
   } = useCollabStore()
   const {
     project, files, activeFile, editorContent, outputLog,
-    compileStatus, testStatus, deployStatus, auditStatus, isSaving, wallet,
-    setProject, loadFiles, setActiveFile, setEditorContent, saveFile,
-    runCompile, runTest, runAudit, clearLog, setWalletState, fixWithAI,
+    compileStatus, testStatus, deployStatus, auditStatus, isSaving,
+    setProject, loadFiles, setEditorContent, saveFile,
+    runCompile, runTest, runAudit, clearLog, fixWithAI,
     applyAiFix, rejectAiFix, toggleAiFixSelection,
     applyFileTreeUpdate, debouncedSaveFile, appendLog, appendStreamLine,
     beginRemoteTerminal, finishRemoteTerminal, applyRemoteAuditResults,
@@ -1035,7 +1034,7 @@ export default function IdePage() {
     aiFixPanelOpen, aiFixProposal, aiFixStatus, aiFixError,
     setAiFixPanelOpen,
     openTabs, activeTabId, openTab, closeTab, setActiveTab,
-    closeAllTabs, closeOtherTabs, reopenLastClosedTab,
+    closeOtherTabs, reopenLastClosedTab,
     openSearchMatch, replaceInFiles,
   } = useIdeStore()
   const settings = useSettingsStore()
@@ -1224,7 +1223,6 @@ export default function IdePage() {
     setPresence,
     setDeployLock,
     handleSessionRestored,
-    userId: user?.id,
     setBottomPanelOpen,
     setBottomTab,
     applyRemoteAuditResults,
