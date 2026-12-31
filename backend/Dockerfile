@@ -1,5 +1,5 @@
 # ── Stage 1: Build ───────────────────────────────────────────────────────────
-FROM rust:latest AS builder
+FROM rust:1.100.1 AS builder
 
 RUN apt-get update && apt-get install -y \
     pkg-config \
@@ -15,7 +15,9 @@ ENV SQLX_OFFLINE=true
 RUN cargo build --release
 
 # ── Stage 2: Runtime ─────────────────────────────────────────────────────────
-FROM rust:latest AS runner
+FROM rust:1.100.1 AS runner
+
+ENV RUSTUP_TOOLCHAIN=stable
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     ca-certificates \
@@ -37,7 +39,7 @@ RUN curl -L https://github.com/stellar/stellar-cli/releases/download/v23.4.0/ste
 RUN rustup target add wasm32-unknown-unknown
 
 # Scout static analyzer for contract auditing (local execution on Render)
-RUN cargo install cargo-scout-audit --version 0.3.16
+RUN cargo install --locked cargo-scout-audit --version 0.3.16
 
 # Pre-compile Scout detectors so first audit run is fast
 RUN mkdir -p /tmp/scout-warmup/src && \

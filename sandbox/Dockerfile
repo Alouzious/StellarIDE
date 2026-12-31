@@ -1,6 +1,7 @@
-FROM rust:latest
+FROM rust:1.100.1
 
-ENV PATH="/usr/local/cargo/bin:${PATH}"
+ENV PATH="/usr/local/cargo/bin:${PATH}" \
+    RUSTUP_TOOLCHAIN=stable
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     ca-certificates \
