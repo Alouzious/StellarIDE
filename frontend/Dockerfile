@@ -13,6 +13,7 @@ ENV VITE_API_URL=$VITE_API_URL \
     VITE_WALLET_PROVIDER=$VITE_WALLET_PROVIDER
 
 COPY package.json package-lock.json ./
+RUN apk add --no-cache python3 make g++ linux-headers libusb-dev eudev-dev
 RUN npm ci
 
 COPY . .
