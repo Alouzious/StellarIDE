@@ -1865,42 +1865,24 @@ export default function IdePage() {
               />
             )}
           </div>
-          {bottomPanelOpen && (
-            <div className="border-t border-stellar-border flex-shrink-0 relative" style={{ height: terminalHeight }}>
+          {(bottomPanelOpen || terminalInstances.length > 0) && (
+            <div
+              className="border-t border-stellar-border flex-shrink-0 relative"
+              style={{
+                height: bottomPanelOpen ? terminalHeight : 0,
+                display: bottomPanelOpen ? undefined : 'none',
+              }}
+            >
               <div
                 onMouseDown={startDrag}
                 className="absolute top-0 left-0 right-0 h-1.5 cursor-row-resize hover:bg-stellar-accent/40 transition-colors z-10"
               />
-              {auditPanelOpen && !auditShowTerminal ? (
-                <AuditResultsPanel
-                  findings={auditFindings}
-                  riskLevel={auditRiskLevel}
-                  message={auditMessage}
-                  onClose={() => setAuditPanelOpen(false)}
-                  onSelectFinding={jumpToFinding}
-                  onToggleTerminal={() => setAuditShowTerminal(true)}
-                  showTerminal={false}
-                />
-              ) : aiFixPanelOpen ? (
-                <AiFixPanel
-                  filePath={activeFile?.file_path}
-                  proposal={aiFixProposal}
-                  status={aiFixStatus}
-                  error={aiFixError}
-                  readOnly={readOnly}
-                  onClose={() => { setAiFixPanelOpen(false); rejectAiFix() }}
-                  onRetry={() => fixWithAI(projectId, network)}
-                  onApply={handleApplyFix}
-                  onReject={rejectAiFix}
-                  onToggleFix={toggleAiFixSelection}
-                />
-              ) : (
+              <div className={`h-full ${(auditPanelOpen && !auditShowTerminal) || aiFixPanelOpen ? 'hidden' : ''}`}>
                 <BottomPanel
                   activeTab={bottomTab}
                   onTabChange={setBottomTab}
                   readOnly={readOnly}
                   projectId={projectId}
-                  projectName={project?.name}
                   token={token}
                   terminalInstances={terminalInstances}
                   activeTerminalId={activeTerminalId}
@@ -1936,6 +1918,35 @@ export default function IdePage() {
                     onShowAuditResults: () => setAuditShowTerminal(false),
                   }}
                 />
+              </div>
+              {auditPanelOpen && !auditShowTerminal && (
+                <div className="absolute inset-0">
+                  <AuditResultsPanel
+                    findings={auditFindings}
+                    riskLevel={auditRiskLevel}
+                    message={auditMessage}
+                    onClose={() => setAuditPanelOpen(false)}
+                    onSelectFinding={jumpToFinding}
+                    onToggleTerminal={() => setAuditShowTerminal(true)}
+                    showTerminal={false}
+                  />
+                </div>
+              )}
+              {aiFixPanelOpen && !(auditPanelOpen && !auditShowTerminal) && (
+                <div className="absolute inset-0">
+                  <AiFixPanel
+                    filePath={activeFile?.file_path}
+                    proposal={aiFixProposal}
+                    status={aiFixStatus}
+                    error={aiFixError}
+                    readOnly={readOnly}
+                    onClose={() => { setAiFixPanelOpen(false); rejectAiFix() }}
+                    onRetry={() => fixWithAI(projectId, network)}
+                    onApply={handleApplyFix}
+                    onReject={rejectAiFix}
+                    onToggleFix={toggleAiFixSelection}
+                  />
+                </div>
               )}
             </div>
           )}

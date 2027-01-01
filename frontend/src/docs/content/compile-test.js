@@ -44,8 +44,10 @@ POST /api/v1/projects/:id/test/stream
       title: 'Execution modes',
       body: `Set \`SOROBAN_EXECUTION_MODE\` on the backend:
 
-- \`docker\` (default): commands run inside the sandbox Docker image
+- \`docker\` (default): terminal and Soroban commands run inside the sandbox Docker image
 - \`local\`: commands run directly on the backend host (used on Render with tools pre-installed)
+
+Docker mode requires access to a Docker engine. The repository's Compose setup mounts the host Docker socket into the backend, so use it only on a trusted development machine, not for a public multi-tenant deployment.
 
 Timeout is controlled by \`SOROBAN_TIMEOUT_SECONDS\` (default 180).`,
     },

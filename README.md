@@ -136,8 +136,8 @@ Open `.env` and set at minimum:
 JWT_SECRET=your-random-secret-min-32-chars
 DATABASE_URL=postgresql://stellaride_user:secure_password@postgres:5432/stellaride
 
-# Execution mode: MUST be local for Docker
-SOROBAN_EXECUTION_MODE=local
+# Use the isolated Docker sandbox for terminal, compile, test, and audit commands
+SOROBAN_EXECUTION_MODE=docker
 
 # Optional but recommended
 GROQ_API_KEY=gsk_...
@@ -152,6 +152,13 @@ GOOGLE_CLIENT_SECRET=...
 ```bash
 docker compose up --build
 ```
+
+The backend uses the host Docker socket to launch isolated terminal and Soroban
+containers. This Compose setup is intended for a trusted development machine:
+the Docker socket grants host-level control and must not be exposed from a
+public or multi-tenant backend. Set `SOROBAN_EXECUTION_MODE=local` only for
+local development when you intentionally want commands to run directly in the
+backend environment.
 
 | Service | URL |
 |---|---|
@@ -201,7 +208,7 @@ npm run dev
 |---|---|---|
 | `DATABASE_URL` | Yes | PostgreSQL connection string |
 | `JWT_SECRET` | Yes | JWT signing secret (min 32 chars) |
-| `SOROBAN_EXECUTION_MODE` | Yes | Must be `local` for Docker |
+| `SOROBAN_EXECUTION_MODE` | Yes | `docker` runs commands in the isolated sandbox; `local` runs them in the backend environment |
 | `FRONTEND_URL` | Optional | Frontend base URL for OAuth redirects |
 | `GROQ_API_KEY` | Optional | Groq API key for AI chat and fix |
 | `GROQ_MODEL` | Optional | Groq model (default: `llama-3.1-8b-instant`) |

@@ -12,7 +12,6 @@ export default function BottomPanel({
   problems,
   readOnly,
   projectId,
-  projectName,
   token,
   terminalInstances,
   activeTerminalId,
@@ -136,44 +135,69 @@ export default function BottomPanel({
         </div>
       </div>
 
-      <div className="flex-1 min-h-0 overflow-hidden">
-        {activeTab === 'output' && <OutputPanel {...outputProps} />}
-        {activeTab === 'terminal' && sharedTerminal?.active && (
-          <div className="h-full flex flex-col">
-            <div className="flex items-center justify-between px-3 py-1.5 border-b border-stellar-border bg-amber-500/10 text-xs text-amber-200">
-              <span>Live shared terminal from {sharedTerminal.userName} (read-only)</span>
-              {onDismissShared && (
-                <button type="button" onClick={onDismissShared} className="text-amber-100 hover:underline">
-                  Back to my terminal
-                </button>
+      <div className="flex-1 min-h-0 overflow-hidden relative">
+        <div className={`absolute inset-0 ${activeTab === 'output' ? '' : 'hidden'}`}>
+          <OutputPanel {...outputProps} />
+        </div>
+        <div
+          className="absolute inset-0"
+          style={{
+            visibility: activeTab === 'terminal' && sharedTerminal?.active ? 'visible' : 'hidden',
+            pointerEvents: activeTab === 'terminal' && sharedTerminal?.active ? 'auto' : 'none',
+          }}
+        >
+          {sharedTerminal?.active && (
+            <div className="h-full flex flex-col">
+              <div className="flex items-center justify-between px-3 py-1.5 border-b border-stellar-border bg-amber-500/10 text-xs text-amber-200">
+                <span>Live shared terminal from {sharedTerminal.userName} (read-only)</span>
+                {onDismissShared && (
+                  <button type="button" onClick={onDismissShared} className="text-amber-100 hover:underline">
+                    Back to my terminal
+                  </button>
+                )}
+              </div>
+              <div className="flex-1 min-h-0">
+                <SharedTerminalView userName={sharedTerminal.userName} chunks={sharedTerminal.chunks} />
+              </div>
+            </div>
+          )}
+        </div>
+        {terminalInstances.map((instance) => {
+          const isActive = activeTab === 'terminal'
+            && !sharedTerminal?.active
+            && instance.id === activeTerminalId
+          return (
+            <div
+              key={instance.id}
+              className="absolute inset-0"
+              style={{
+                visibility: isActive ? 'visible' : 'hidden',
+                pointerEvents: isActive ? 'auto' : 'none',
+              }}
+            >
+              {token && (
+                <Terminal
+                  projectId={projectId}
+                  token={token}
+                  sessionId={instance.sessionId}
+                  readOnly={readOnly}
+                  shareEnabled={instance.shareEnabled}
+                  reconnectKey={instance.reconnectKey || 0}
+                  isActive={isActive}
+                  onStatusChange={(status) => onTerminalStatus?.(instance.id, status)}
+                />
               )}
             </div>
-            <div className="flex-1 min-h-0">
-              <SharedTerminalView userName={sharedTerminal.userName} chunks={sharedTerminal.chunks} />
-            </div>
-          </div>
-        )}
-        {activeTab === 'terminal' && !sharedTerminal?.active && activeInstance && token && (
-          <Terminal
-            key={activeInstance.id}
-            projectId={projectId}
-            token={token}
-            sessionId={activeInstance.sessionId}
-            projectName={projectName}
-            readOnly={readOnly}
-            shareEnabled={activeInstance.shareEnabled}
-            reconnectKey={activeInstance.reconnectKey || 0}
-            onStatusChange={(status) => onTerminalStatus?.(activeInstance.id, status)}
-          />
-        )}
+          )
+        })}
         {activeTab === 'terminal' && !activeInstance && (
-          <div className="h-full flex items-center justify-center text-stellar-muted text-sm">
+          <div className="absolute inset-0 flex items-center justify-center text-stellar-muted text-sm">
             <TerminalIcon className="w-4 h-4 mr-2" />
             Open a terminal tab to start a shell session
           </div>
         )}
         {activeTab === 'problems' && (
-          <div className="h-full overflow-auto p-3 space-y-2">
+          <div className="absolute inset-0 overflow-auto p-3 space-y-2">
             {problems.length === 0 ? (
               <p className="text-xs text-stellar-border">No problems detected.</p>
             ) : (

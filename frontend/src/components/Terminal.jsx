@@ -22,11 +22,11 @@ export default function Terminal({
   projectId,
   token,
   sessionId,
-  projectName,
   readOnly = false,
   shareEnabled = false,
   onStatusChange,
   reconnectKey = 0,
+  isActive = true,
 }) {
   const containerRef = useRef(null)
   const termRef = useRef(null)
@@ -38,7 +38,14 @@ export default function Terminal({
   const dataDisposableRef = useRef(null)
   const keyDisposableRef = useRef(null)
   const shareRef = useRef(shareEnabled)
+  const onStatusChangeRef = useRef(onStatusChange)
   const settings = useSettingsStore()
+  const settingsRef = useRef(settings)
+  settingsRef.current = settings
+
+  useEffect(() => {
+    onStatusChangeRef.current = onStatusChange
+  }, [onStatusChange])
 
   useEffect(() => {
     shareRef.current = shareEnabled
@@ -57,14 +64,14 @@ export default function Terminal({
       wsRef.current = null
     }
 
-    onStatusChange?.('connecting')
+    onStatusChangeRef.current?.('connecting')
     const url = `${getWsBaseUrl()}/api/v1/terminal/${projectId}?token=${encodeURIComponent(token)}&session=${encodeURIComponent(sessionId)}`
     const ws = new WebSocket(url)
     ws.binaryType = 'arraybuffer'
     wsRef.current = ws
 
     ws.onopen = () => {
-      onStatusChange?.('connected')
+      onStatusChangeRef.current?.('connected')
       fitAddon.fit()
       const { cols, rows } = term
       sendResize(ws, cols, rows)
@@ -78,29 +85,30 @@ export default function Terminal({
     }
 
     ws.onerror = () => {
-      onStatusChange?.('error')
+      onStatusChangeRef.current?.('error')
       term.writeln('\r\n\x1b[31m[connection error]\x1b[0m Reconnecting in 2s…')
     }
 
     ws.onclose = () => {
-      onStatusChange?.('disconnected')
+      onStatusChangeRef.current?.('disconnected')
       if (wsRef.current === ws) wsRef.current = null
       if (!mountedRef.current) return
       reconnectTimerRef.current = setTimeout(() => {
         if (mountedRef.current && termRef.current) connect()
       }, 2000)
     }
-  }, [projectId, token, sessionId, onStatusChange])
+  }, [projectId, token, sessionId])
 
   useEffect(() => {
     mountedRef.current = true
     if (!containerRef.current) return
 
+    const currentSettings = settingsRef.current
     const term = new XTerm({
-      theme: terminalThemeForApp(settings.theme),
-      fontFamily: settings.terminalFontFamily,
-      fontSize: settings.terminalFontSize,
-      scrollback: settings.terminalScrollback,
+      theme: terminalThemeForApp(currentSettings.theme),
+      fontFamily: currentSettings.terminalFontFamily,
+      fontSize: currentSettings.terminalFontSize,
+      scrollback: currentSettings.terminalScrollback,
       lineHeight: 1.5,
       cursorBlink: true,
       cursorStyle: 'block',
@@ -178,13 +186,34 @@ export default function Terminal({
       fitRef.current = null
       searchRef.current = null
     }
-  }, [connect, readOnly, reconnectKey, settings.theme, settings.terminalFontSize, settings.terminalFontFamily, settings.terminalScrollback])
+  }, [connect, readOnly, reconnectKey])
 
   useEffect(() => {
-    if (projectName && termRef.current) {
-      // welcome is printed by backend .bashrc
+    const term = termRef.current
+    if (!term) return
+    term.options.theme = terminalThemeForApp(settings.theme)
+    term.options.fontFamily = settings.terminalFontFamily
+    term.options.fontSize = settings.terminalFontSize
+    term.options.scrollback = settings.terminalScrollback
+    fitRef.current?.fit()
+    if (wsRef.current?.readyState === WebSocket.OPEN) {
+      sendResize(wsRef.current, term.cols, term.rows)
     }
-  }, [projectName])
+  }, [settings.theme, settings.terminalFontFamily, settings.terminalFontSize, settings.terminalScrollback])
+
+  useEffect(() => {
+    const term = termRef.current
+    if (!term) return
+    if (isActive) {
+      fitRef.current?.fit()
+      if (wsRef.current?.readyState === WebSocket.OPEN) {
+        sendResize(wsRef.current, term.cols, term.rows)
+      }
+      term.focus()
+    } else {
+      term.blur()
+    }
+  }, [isActive])
 
   return (
     <div className="h-full w-full bg-[#0d1117] p-1">
