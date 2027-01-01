@@ -15,6 +15,7 @@ ENV VITE_API_URL=$VITE_API_URL \
     VITE_MAINNET_RPC_URL=$VITE_MAINNET_RPC_URL
 
 COPY package.json package-lock.json ./
+RUN apk add --no-cache python3 make g++ linux-headers libusb-dev eudev-dev
 RUN npm ci
 
 COPY . .
