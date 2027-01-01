@@ -1012,11 +1012,18 @@ const useIdeStore = create((set, get) => ({
   clearEditorHighlight: () => set({ editorHighlight: null }),
 
   applyFileTreeUpdate: (msg) => {
-    const { files, activeFile, openTabs, activeTabId } = get()
+    const { files, activeFile, openTabs, activeTabId, editorContent, savedSnapshots } = get()
     const { action, file_path, content, language, old_path } = msg
 
     if (action === 'create' || action === 'update') {
       const exists = files.some((f) => f.file_path === file_path)
+      const tab = openTabs.find((t) => t.fileId === file_path)
+      const isDirty = Boolean(tab?.isDirty)
+        || (
+          activeTabId === file_path
+          && savedSnapshots[file_path] !== undefined
+          && editorContent !== savedSnapshots[file_path]
+        )
       const entry = {
         id: `remote-${file_path}`,
         project_id: msg.project_id,
@@ -1026,8 +1033,21 @@ const useIdeStore = create((set, get) => ({
       }
       set({
         files: exists
-          ? files.map((f) => (f.file_path === file_path ? { ...f, ...entry } : f))
+          ? files.map((f) => (
+              f.file_path === file_path
+                ? { ...f, ...entry, content: isDirty ? f.content : entry.content }
+                : f
+            ))
           : [...files, entry],
+        openTabs: openTabs.map((t) => (
+          t.fileId === file_path && !isDirty ? { ...t, isDirty: false } : t
+        )),
+        ...(isDirty ? {} : {
+          savedSnapshots: { ...savedSnapshots, [file_path]: entry.content },
+          ...(activeTabId === file_path
+            ? { activeFile: entry, editorContent: entry.content }
+            : {}),
+        }),
       })
     } else if (action === 'delete') {
       const remainingTabs = openTabs.filter((t) => t.fileId !== file_path)

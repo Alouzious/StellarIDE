@@ -14,7 +14,7 @@ use crate::{
     errors::{AppError, Result},
     handlers::{
         auth::verify_token,
-        projects::{ensure_editor_access, load_project, load_project_files},
+        projects::{ensure_editor_access, load_project},
     },
     services::terminal::{self, project_requires_cargo, SessionKey},
     AppState,
@@ -32,13 +32,12 @@ pub async fn terminal_ws_handler(
     Path(project_id): Path<Uuid>,
     Query(query): Query<TerminalQuery>,
 ) -> Result<impl IntoResponse> {
-    let claims = verify_token(&query.token, &state.config.jwt_secret)
-        .map_err(|_| AppError::Unauthorized)?;
+    let claims =
+        verify_token(&query.token, &state.config.jwt_secret).map_err(|_| AppError::Unauthorized)?;
 
     ensure_editor_access(claims.sub, project_id, &state).await?;
 
     let project = load_project(project_id, &state).await?;
-    let files = load_project_files(project_id, &state).await?;
     let require_cargo = project_requires_cargo(&project);
 
     let user_name = sqlx::query_scalar::<_, String>("SELECT email FROM users WHERE id = $1")
@@ -69,7 +68,6 @@ pub async fn terminal_ws_handler(
             claims.sub,
             user_name,
             session_id,
-            files,
             require_cargo,
         )
     }))
@@ -82,7 +80,6 @@ async fn handle_terminal_socket(
     user_id: Uuid,
     user_name: String,
     session_id: String,
-    files: Vec<crate::models::project_file::ProjectFile>,
     require_cargo: bool,
 ) {
     let (mut ws_sender, mut ws_receiver) = socket.split();
@@ -118,7 +115,6 @@ async fn handle_terminal_socket(
         session_id,
         out_tx,
         in_rx,
-        files,
         require_cargo,
         80,
         24,

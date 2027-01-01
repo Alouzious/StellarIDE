@@ -21,9 +21,9 @@ Create folders and files from the explorer menu. Renames sync to collaborators i
     {
       id: 'terminal',
       title: 'Terminal panel',
-      body: `Run actions from the toolbar and watch live output in the terminal.
+      body: `Choose the **Terminal** tab to open an interactive shell in your project. Run shell commands, Rust/Cargo commands, and Stellar CLI commands directly; type \`help\` for examples. Text files you create, edit, or delete in the terminal sync to the project and open IDE tabs, while generated folders and private config files are excluded.
 
-Use **Clear** to reset the log. Toggle auto-scroll if you want to read earlier lines while a command runs.`,
+Terminal sessions stay connected when you switch tabs or hide the panel. Use the **Output** tab for Compile, Test, Deploy, and Audit logs.`,
     },
     {
       id: 'ai-tools',

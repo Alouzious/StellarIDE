@@ -23,6 +23,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     ca-certificates \
     wget \
     curl \
+    docker.io \
     pkg-config \
     libssl-dev \
     libdbus-1-3 \
